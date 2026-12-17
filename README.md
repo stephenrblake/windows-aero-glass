@@ -97,13 +97,13 @@ To add a reflection, pass the path to your own PNG with `-Reflection`. Use `-Car
 
 ## Desktop and File Explorer
 
-Install [Aero Explorer Menus](https://github.com/stephenrblake/aero-explorer-menus) for desktop and File Explorer right-click menus. Its **Show menu border** switch controls the outline. Set the same DWMBlurGlass configuration path in both mods to share the tint.
+Install [Translucent Windows 11 Context Menus](https://github.com/stephenrblake/translucent-win11-context-menus) for desktop and File Explorer right-click menus. In Windhawk, open **Aero Explorer Menus** and use **Show menu border** to control the outline. Set the same DWMBlurGlass configuration path in both mods to share the tint.
 
 | Desktop right-click menu | File Explorer folder menu |
 | :---: | :---: |
-| ![Desktop menu over bamboo wallpaper](https://raw.githubusercontent.com/stephenrblake/aero-explorer-menus/main/screenshots/desktop.png) | ![Explorer command strip and folder actions on a shared glass background](https://raw.githubusercontent.com/stephenrblake/aero-explorer-menus/main/screenshots/explorer.png) |
+| ![Desktop menu over bamboo wallpaper](https://raw.githubusercontent.com/stephenrblake/translucent-win11-context-menus/main/screenshots/desktop.png) | ![Explorer command strip and folder actions on a shared glass background](https://raw.githubusercontent.com/stephenrblake/translucent-win11-context-menus/main/screenshots/explorer.png) |
 
-For the Explorer window, import the [Explorer Glass preset](https://github.com/stephenrblake/aero-explorer-menus/blob/main/explorer-glass.json) into [Windows 11 File Explorer Styler](https://windhawk.net/mods/windows-11-file-explorer-styler). The menu mod and File Explorer Styler can run together. Taskbar and Win+X styling are separate from these presets.
+For the Explorer window, import the [Explorer Glass preset](https://github.com/stephenrblake/translucent-win11-context-menus/blob/main/explorer-glass.json) into [Windows 11 File Explorer Styler](https://windhawk.net/mods/windows-11-file-explorer-styler). The menu mod and File Explorer Styler can run together. Taskbar and Win+X styling are separate from these presets.
 
 ## Credits and license
 
