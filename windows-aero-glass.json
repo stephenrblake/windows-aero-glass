@@ -1,5 +1,7 @@
 {
   "sampleBehindWindow": 1,
+  "followDwmBlurRadius": 1,
+  "appBlurRadius": 0,
   "settingsBackdrop": 1,
   "settingsRemoveAcrylicNoise": 1,
   "calculatorRemoveAcrylicNoise": 1,

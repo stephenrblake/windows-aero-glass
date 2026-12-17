@@ -2,7 +2,7 @@
 // @id              calculator-glass
 // @name            Windows Aero Glass
 // @description     Aero glass for Calculator, Settings, Terminal, Start, Quick Settings and Notification Center
-// @version         0.9.17
+// @version         0.9.18
 // @author          Stephen Blake
 // @github          https://github.com/stephenrblake
 // @homepage        https://github.com/stephenrblake/windows-aero-glass
@@ -55,6 +55,12 @@ Based on Windows 11 Settings Styler by m417z.
 - sampleBehindWindow: true
   $name: Sample behind the window
   $description: Use a host backdrop for WindhawkBlur brushes. Experimental.
+- followDwmBlurRadius: true
+  $name: Match DWMBlurGlass blur in Calculator and Settings
+  $description: Compensate for the blur already in the Windows host backdrop when using CustomBlur. Tint and reflections are independent.
+- appBlurRadius: 0
+  $name: Calculator and Settings additional blur
+  $description: Manual and fallback Gaussian amount from 0 to 50. Zero keeps the Windows backdrop blur. Applies to the main app backgrounds only.
 - settingsBackdrop: true
   $name: Windows Settings backdrop
   $description: Apply a whole-window backdrop to SystemSettings.exe.
@@ -2911,6 +2917,7 @@ struct DwmBlurGlassAppearance {
     std::filesystem::path reflectionFile;
     bool hasTint = false;
     float menuLuminosity = 0.14f;
+    float customBlur = -1.f;
 };
 
 DwmBlurGlassAppearance ReadDwmBlurGlassAppearance(
@@ -2962,12 +2969,15 @@ DwmBlurGlassAppearance ReadDwmBlurGlassAppearance(
     const auto blurMethod = read(L"blurMethod");
     const float globalRadius = readFloat(L"blurAmount", radius, 50);
     float materialRadius = radius;
+    float customBlur = -1.f;
     if (blurMethod.empty() || blurMethod == L"0") {
-        materialRadius = readFloat(L"customBlurAmount", radius, 50);
+        customBlur = readFloat(L"customBlurAmount", -1.f, 50);
+        if (customBlur >= 0.f) materialRadius = customBlur;
     } else if (blurMethod == L"1" && readBool(L"customAmount")) {
         materialRadius = globalRadius;
     }
     DwmBlurGlassAppearance appearance{tint, materialRadius};
+    if (blurMethod == L"0") appearance.customBlur = customBlur;
     appearance.hasTint = hasTint;
     appearance.menuLuminosity = readFloat(L"luminosityOpacity", 0.14f, 1.0f);
     if (readBool(L"reflection")) {
@@ -3272,7 +3282,18 @@ wuc::CompositionBrush XamlBlurBrush::CreateEffectBrush()
         reflectionSetting = L"settingsAeroReflection";
     }
 
-    if (reflectionSetting || IsTerminalProcess()) {
+    const auto root = m_dwmThemeElement.get();
+    if (reflectionSetting && root &&
+        (root.Name() == L"PageRoot" || root.Name() == L"RootPageGrid")) {
+        appearance.radius = static_cast<float>(std::clamp(Wh_GetIntSetting(L"appBlurRadius"), 0, 50));
+        if (Wh_GetIntSetting(L"followDwmBlurRadius") && appearance.customBlur >= 0.f) {
+            // HostBackdrop contributes about 30 units before the shared DWM
+            // scale. Independent Gaussian stages add in variance.
+            const float base = Wh_GetIntSetting(L"sampleBehindWindow") ? 30.f : 0.f;
+            const float target = appearance.customBlur;
+            appearance.radius = std::sqrt(std::max(0.f, target * target - base * base));
+        }
+    } else if (reflectionSetting || IsTerminalProcess()) {
         appearance.radius = m_blurAmount;
     }
     const bool reflectionEnabled = !reflectionSetting || Wh_GetIntSetting(reflectionSetting);

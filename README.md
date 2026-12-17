@@ -1,6 +1,6 @@
 # Windows Aero Glass
 
-**Version 0.9.17** · Windows 11 x64 · [Windhawk](https://windhawk.net/)
+**Version 0.9.18** · Windows 11 x64 · [Windhawk](https://windhawk.net/)
 
 Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Settings and the Windows shell. It also adds glass to the Windows Terminal tab row. Optional Windhawk Styler presets cover Settings, Start, Search, notification panels and Task View.
 
@@ -11,7 +11,13 @@ Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Setting
 
 These light-mode screenshots show 0.7.38 with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). The project started with Calculator, so the source file and Windhawk ID still use `calculator-glass`.
 
-## What’s new in 0.9.17
+## What’s new in 0.9.18
+
+**Match DWMBlurGlass blur in Calculator and Settings** is enabled by default for the main app backgrounds. With desktop sampling enabled, CustomBlur adds `sqrt(max(0, customBlurAmount² − 30²))` to account for the blur Windows already applies. A value of 36 adds about 19.9. Values below 30 cannot reduce the existing host blur. The global slider scales both stages. With desktop sampling disabled, the brush uses the custom amount directly.
+
+Turn matching off to set **Calculator and Settings additional blur** from 0 to 50. This also controls the fallback when CustomBlur is unavailable. Zero restores the previous preset’s blur. Tint, reflections, Calculator keys and the History and Memory animation have separate settings.
+
+## Changes in 0.9.17
 
 - **Calculator** now gives History and Memory the same sliding panel. The preset keeps both opaque in light mode and leaves full-window blur off. Key outlines disappear on hover and stay consistent when either panel opens.
 - **Settings** uses the same tint for expanded and collapsed cards. The updated preset clears overlapping fills inside expanded rows, including the display list under **Accessibility → Magnifier → Zoom level**.
