@@ -2,7 +2,7 @@
 // @id              calculator-glass
 // @name            Windows Aero Glass
 // @description     Aero glass for Calculator, Settings, Terminal, Start, Quick Settings and Notification Center
-// @version         0.9.8
+// @version         0.9.17
 // @author          Stephen Blake
 // @github          https://github.com/stephenrblake
 // @homepage        https://github.com/stephenrblake/windows-aero-glass
@@ -108,8 +108,14 @@ Based on Windows 11 Settings Styler by m417z.
 - calculatorLightBorder: "#32FFFFFF"
   $name: Calculator (light) – Key outlines
   $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorHistoryMenuAcrylic: false
+  $name: Calculator – Use menu acrylic for History and Memory
+  $description: Use the hamburger menu acrylic on the sliding sheet instead of the History panel color.
+- calculatorHistoryBlur: 0
+  $name: Calculator History and Memory blur amount
+  $description: Gaussian blur over Calculator while compact History or Memory is open (0 to 60).
 - calculatorLightHistory: "#88FFFFFF"
-  $name: Calculator (light) – History panel
+  $name: Calculator (light) – History and Memory panel
   $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
 - calculatorFrameSyncedReflection: false
   $name: Sync Calculator reflection to XAML frames
@@ -781,10 +787,12 @@ using namespace std::string_view_literals;
 #include <winrt/Windows.UI.Composition.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Text.h>
+#include <winrt/Windows.UI.Xaml.Automation.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Windows.UI.Xaml.Hosting.h>
 #include <winrt/Windows.UI.Xaml.Markup.h>
+#include <winrt/Windows.UI.Xaml.Media.Animation.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
 #include <winrt/Windows.UI.Xaml.Media.h>
 #include <winrt/Windows.UI.Xaml.h>
@@ -5590,6 +5598,80 @@ struct ElementResolvedRules {
     bool hasDynamicValues = false;
 };
 
+namespace HistoryMotion {
+constexpr auto blurPath = L"HistoryEffect.BlurAmount";
+struct PanelBlur {
+    wuc::Visual sheet{nullptr};
+    float travel = 0;
+    wuc::CompositionEffectBrush backdrop{nullptr};
+    // The brush can connect either before or after Opened. Follow the actual
+    // slide, including a reversal if the user dismisses History mid-flight.
+    void SyncBlur() noexcept try {
+        if (!backdrop || !sheet || travel <= 0) return;
+        auto progress = sheet.Compositor().CreateExpressionAnimation(
+            L"amount * Clamp(1.0 - motion.Translation.Y / distance, 0.0, 1.0)");
+        progress.SetReferenceParameter(L"motion", sheet.Properties());
+        progress.SetScalarParameter(L"distance", travel);
+        progress.SetScalarParameter(L"amount", static_cast<float>(
+            std::clamp(Wh_GetIntSetting(L"calculatorHistoryBlur"), 0, 60)));
+        backdrop.StartAnimation(blurPath, progress);
+        Wh_SetIntValue(L"HistoryBlurSyncPid", GetCurrentProcessId());
+    } catch (...) { Wh_Log(L"History blur sync failed: %08X", winrt::to_hresult()); }
+};
+thread_local PanelBlur historyBlur, memoryBlur;
+}
+
+// History is a full-window flyout. Sample the live Calculator content under
+// it once so the keypad and display stay in the same composition tree.
+struct HistoryBlur : Media::XamlCompositionBrushBaseT<HistoryBlur> {
+    HistoryBlur(wuc::Compositor compositor, bool memory) : compositor_(compositor), panel_(memory ? HistoryMotion::memoryBlur : HistoryMotion::historyBlur) {
+        FallbackColor({0, 0, 0, 0});
+    }
+    void OnConnected() {
+        if (CompositionBrush()) return;
+        try {
+            auto blur = winrt::make_self<GaussianBlurEffect>();
+            blur->Source = wuc::CompositionEffectSourceParameter(L"content");
+            const int amount = std::clamp(Wh_GetIntSetting(L"calculatorHistoryBlur"), 0, 60);
+            blur->Name(L"HistoryEffect");
+            blur->BlurAmount = panel_.sheet ? 0.f : static_cast<float>(amount);
+            blur->BorderMode = D2D1_BORDER_MODE_HARD;
+            auto brush = compositor_.CreateEffectFactory(
+                *blur, {HistoryMotion::blurPath}).CreateBrush();
+            brush.SetSourceParameter(L"content", compositor_.CreateBackdropBrush());
+            CompositionBrush(brush);
+            panel_.backdrop = brush;
+            panel_.SyncBlur();
+            Wh_SetIntValue(L"CalculatorHistoryBlurAmount", amount);
+            Wh_SetIntValue(L"CalculatorHistoryBlurPid", GetCurrentProcessId());
+        } catch (...) {
+            Wh_Log(L"Calculator History blur unavailable: %08X", winrt::to_hresult());
+        }
+    }
+    void OnDisconnected() {
+        if (CompositionBrush() == panel_.backdrop)
+            panel_.backdrop = nullptr;
+        CompositionBrush(nullptr);
+    }
+private:
+    wuc::Compositor compositor_;
+    HistoryMotion::PanelBlur& panel_;
+};
+
+bool IsCalculatorHistoryOverlay(FrameworkElement const& element, bool& memory) noexcept try {
+    if (_wcsicmp(CurrentProcessFilename().c_str(), L"CalculatorApp.exe") ||
+        !element.try_as<wux::Controls::Grid>()) return false;
+    auto parent = Media::VisualTreeHelper::GetParent(element);
+    auto presenter = parent.try_as<wux::Controls::FlyoutPresenter>();
+    if (!presenter) return false;
+    auto content = presenter.Content().try_as<FrameworkElement>();
+    if (!content || winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast())
+        return false;
+    memory = winrt::get_class_name(content) == L"CalculatorApp.Memory";
+    return memory || wux::Automation::AutomationProperties::GetAutomationId(content) == L"HistoryList" ||
+           winrt::get_class_name(content) == L"CalculatorApp.HistoryList";
+} catch (...) { return false; }
+
 ElementResolvedRules FindElementPropertyOverrides(FrameworkElement element,
                                                   PCWSTR fallbackClassName) {
     ElementResolvedRules result;
@@ -7951,6 +8033,230 @@ void Track(ElementId id, FrameworkElement const& element) try {
 }
 } // namespace StartTints
 
+namespace HistoryMotion {
+using Flyout = wux::Controls::Flyout;
+using Base = wux::Controls::Primitives::FlyoutBase;
+using Timer = winrt::Windows::System::DispatcherQueueTimer;
+using Preview = wuxh::ElementCompositionPreview;
+struct Motion {
+    PanelBlur& panel;
+    bool memory;
+    Flyout flyout{nullptr};
+    wux::Style originalStyle{nullptr};
+    wux::Style slideStyle{nullptr};
+    Base::Opening_revoker opening;
+    Base::Opened_revoker opened;
+    Base::Closing_revoker closing;
+    Base::Closed_revoker closed;
+    Timer timer{nullptr};
+    Timer::Tick_revoker tick;
+    bool originalAnimation = true;
+    bool slidingOut = false;
+    bool completing = false;
+
+    void ClearSheet() noexcept {
+        slidingOut = false;
+        panel.travel = 0;
+        if (panel.backdrop) try { panel.backdrop.StopAnimation(blurPath); } catch (...) {}
+        if (timer) try { timer.Stop(); } catch (...) {}
+        if (auto visual = std::exchange(panel.sheet, nullptr)) try {
+            visual.StopAnimation(L"Translation");
+            visual.Properties().InsertVector3(L"Translation", {0, 0, 0});
+        } catch (...) {}
+    }
+    void Stop() noexcept {
+        opening.revoke();
+        opened.revoke();
+        closing.revoke();
+        closed.revoke();
+        ClearSheet();
+        tick.revoke();
+        timer = nullptr;
+        if (auto f = std::exchange(flyout, nullptr)) try {
+            f.AreOpenCloseAnimationsEnabled(originalAnimation);
+            if (slideStyle && f.FlyoutPresenterStyle() == slideStyle)
+                f.FlyoutPresenterStyle(originalStyle);
+        } catch (...) {}
+        slideStyle = nullptr;
+        originalStyle = nullptr;
+    }
+    bool Enabled() {
+        return winrt::Windows::UI::ViewManagement::UISettings().AnimationsEnabled();
+    }
+    void Slide(bool down) {
+        auto compositor = panel.sheet.Compositor();
+        auto animation = compositor.CreateVector3KeyFrameAnimation();
+        auto easing = down ? compositor.CreateCubicBezierEasingFunction({0.42f,0.f},{0.85f,0.55f})
+                           : compositor.CreateCubicBezierEasingFunction({0.12f,0.8f},{0.25f,1.f});
+        if (down) animation.InsertExpressionKeyFrame(0.f, L"this.StartingValue");
+        else animation.InsertKeyFrame(0.f, {0,panel.travel,0});
+        animation.InsertKeyFrame(1.f, {0,down ? panel.travel : 0.f,0}, easing);
+        animation.Duration(std::chrono::milliseconds(down ? 180 : 260));
+        // Cancel any outstanding opacity animation from a recycled presenter.
+        panel.sheet.StopAnimation(L"Opacity");
+        panel.sheet.Opacity(1.f);
+        panel.sheet.StartAnimation(L"Translation", animation);
+        if (!down) panel.SyncBlur();
+    }
+    void Attach(FrameworkElement const& element) noexcept try {
+        if (element.Name() != (memory ? L"MemoryButton" : L"HistoryButton") ||
+            _wcsicmp(CurrentProcessFilename().c_str(), L"CalculatorApp.exe") ||
+            winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) return;
+        auto f = Base::GetAttachedFlyout(element).try_as<Flyout>();
+        auto queue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+        if (!f || f == flyout || !queue) return;
+        Stop();
+        originalAnimation = f.AreOpenCloseAnimationsEnabled();
+        flyout = f;
+        timer = queue.CreateTimer();
+        timer.IsRepeating(false);
+        timer.Interval(std::chrono::milliseconds(195));
+        tick = timer.Tick(winrt::auto_revoke, [this](auto&&, auto&&) noexcept {
+            if (!slidingOut || !flyout) return;
+            completing = true;
+            try { flyout.Hide(); } catch (...) { ClearSheet(); }
+            completing = false;
+        });
+        opening = f.Opening(winrt::auto_revoke, [this](auto&&, auto&&) noexcept {
+            ClearSheet();
+            try {
+                if (!Enabled()) return;
+                auto content = flyout.Content().try_as<FrameworkElement>();
+                if (!content) return;
+                Preview::SetIsTranslationEnabled(content, true);
+                panel.sheet = Preview::GetElementVisual(content);
+                // Park the content below the window until layout has measured it.
+                panel.sheet.Properties().InsertVector3(L"Translation", {0,static_cast<float>(Window::Current().Bounds().Height),0});
+            } catch (...) { ClearSheet(); }
+        });
+        opened = f.Opened(winrt::auto_revoke, [this](auto&&, auto&&) noexcept {
+            if (!panel.sheet) return;
+            try {
+                auto content = flyout.Content().as<FrameworkElement>();
+                auto shade = content.FindName(L"BackgroundShade").try_as<FrameworkElement>();
+                panel.travel = static_cast<float>(shade ? shade.ActualHeight() : 0);
+                if (panel.travel <= 0) panel.travel = static_cast<float>(content.ActualHeight());
+                if (panel.travel <= 0) { ClearSheet(); return; }
+                Slide(false);
+                Wh_SetIntValue(memory ? L"MemorySlideUpPid" : L"HistorySlideUpPid", GetCurrentProcessId());
+            } catch (...) { ClearSheet(); }
+        });
+        closing = f.Closing(winrt::auto_revoke, [this](auto&&, auto&& args) noexcept {
+            try {
+                if (completing || !panel.sheet || args.Cancel() || !Enabled()) return;
+                if (!slidingOut) {
+                    Slide(true);
+                    slidingOut = true;
+                    timer.Start();
+                    Wh_SetIntValue(memory ? L"MemorySlideDownPid" : L"HistorySlideDownPid", GetCurrentProcessId());
+                }
+                args.Cancel(true);
+            } catch (...) { ClearSheet(); }
+        });
+        closed = f.Closed(winrt::auto_revoke, [this](auto&&, auto&&) noexcept { ClearSheet(); });
+        // The stock flyout template binds its content transitions to the
+        // presenter. Override them before the popup is built, leaving the
+        // original style untouched.
+        originalStyle = f.FlyoutPresenterStyle();
+        if (originalStyle) {
+            slideStyle = wux::Style(originalStyle.TargetType());
+            slideStyle.BasedOn(originalStyle);
+            slideStyle.Setters().Append(wux::Setter(
+                wux::Controls::ContentControl::ContentTransitionsProperty(),
+                wux::Media::Animation::TransitionCollection{}));
+            slideStyle.Setters().Append(wux::Setter(
+                wux::UIElement::TransitionsProperty(),
+                wux::Media::Animation::TransitionCollection{}));
+            f.FlyoutPresenterStyle(slideStyle);
+        }
+        f.AreOpenCloseAnimationsEnabled(false);
+        Wh_SetIntValue(memory ? L"MemorySlideOnlyPid" : L"HistorySlideOnlyPid", GetCurrentProcessId());
+    } catch (...) { Stop(); }
+};
+thread_local Motion history{historyBlur, false};
+thread_local Motion memoryMotion{memoryBlur, true};
+void Attach(FrameworkElement const& element) noexcept {
+    history.Attach(element);
+    memoryMotion.Attach(element);
+}
+void Stop() noexcept {
+    history.Stop();
+    memoryMotion.Stop();
+}
+} // namespace HistoryMotion
+
+
+// UWP exposes ContentPresenter.BackgroundTransition as a regular property.
+// Remove the key's fill crossfade directly and leave the flyout animation alone.
+struct CalculatorKeyTransition {
+    winrt::weak_ref<wux::Controls::ContentPresenter> presenter;
+    wux::BrushTransition original;
+    Media::Animation::Storyboard disabled{nullptr};
+    Media::Animation::Timeline edge{nullptr};
+    uint32_t index{};
+    Media::Animation::ObjectKeyFrame hover{nullptr};
+    winrt::Windows::Foundation::IInspectable oldHover{nullptr};
+    void PatchBorders(FrameworkElement const& p) {
+        using namespace Media::Animation;
+        auto group = GetVisualStateGroup(p, L"CommonStates");
+        if (!group) return;
+        for (auto state : group.States()) {
+            if (state.Name() != L"Disabled" && state.Name() != L"PointerOver") continue;
+            auto board = state.Storyboard();
+            if (!board) continue;
+            auto items = board.Children();
+            for (uint32_t i = 0; i < items.Size(); ++i) {
+                auto item = items.GetAt(i);
+                if (Storyboard::GetTargetProperty(item) != L"BorderBrush" ||
+                    Storyboard::GetTargetName(item) != L"ContentPresenter") continue;
+                if (state.Name() == L"Disabled") {
+                    items.RemoveAt(i);
+                    disabled = board;
+                    index = i;
+                    edge = item;
+                } else if (auto keys = item.try_as<ObjectAnimationUsingKeyFrames>()) {
+                    if (keys.KeyFrames().Size() != 1) continue;
+                    hover = keys.KeyFrames().GetAt(0);
+                    oldHover = hover.Value();
+                    hover.Value(Media::SolidColorBrush({0,0,0,0}));
+                }
+                break;
+            }
+        }
+    }
+    void Restore() const noexcept try {
+        if (auto p = presenter.get(); p && !p.BackgroundTransition())
+            p.BackgroundTransition(original);
+        if (disabled && edge) disabled.Children().InsertAt(index, edge);
+        if (hover) hover.Value(oldHover);
+    } catch (...) {}
+};
+thread_local std::unordered_map<ElementId, CalculatorKeyTransition> calculatorKeyTransitions;
+
+void TrackCalculatorKeyTransition(ElementId id, FrameworkElement const& element) noexcept try {
+    if (_wcsicmp(CurrentProcessFilename().c_str(), L"CalculatorApp.exe") ||
+        element.Name() != L"ContentPresenter" || calculatorKeyTransitions.contains(id)) return;
+    auto p = element.try_as<wux::Controls::ContentPresenter>();
+    if (!p) return;
+    auto transition = p.BackgroundTransition();
+    if (!transition) return;
+    auto parent = Media::VisualTreeHelper::GetParent(p);
+    if (!parent || !parent.try_as<wux::Controls::Button>()) return;
+    for (int depth = 0; parent && depth < 18; ++depth, parent = Media::VisualTreeHelper::GetParent(parent)) {
+        auto node = parent.try_as<FrameworkElement>();
+        if (!node || node.Name() != L"NumpadPanel") continue;
+        calculatorKeyTransitions.emplace(id, CalculatorKeyTransition{winrt::make_weak(p), transition});
+        p.BackgroundTransition(nullptr);
+        auto& key = calculatorKeyTransitions.at(id);
+        key.PatchBorders(p);
+        if (key.edge && key.hover && calculatorKeyTransitions.size() == 1)
+            Wh_SetIntValue(L"CalculatorBorderStatesPid", GetCurrentProcessId());
+        if (calculatorKeyTransitions.size() == 1)
+            Wh_SetIntValue(L"CalculatorKeyTransitionPid", GetCurrentProcessId());
+        return;
+    }
+} catch (...) { Wh_Log(L"Calculator key transition unavailable"); }
+
 void ApplyCustomizations(ElementId elementId,
                          FrameworkElement element,
                          PCWSTR fallbackClassName) {
@@ -7973,6 +8279,16 @@ void ApplyCustomizations(ElementId elementId,
     }
 
     auto resolved = FindElementPropertyOverrides(element, fallbackClassName);
+    bool memory = false;
+    if (IsCalculatorHistoryOverlay(element, memory)) {
+        auto compositor = wuxh::ElementCompositionPreview::GetElementVisual(element).Compositor();
+        auto blur = winrt::make<HistoryBlur>(compositor, memory);
+        resolved.overridesPerVSG[VisualStateGroup{nullptr}]
+            [wux::Controls::Panel::BackgroundProperty()][L""] =
+                blur.as<winrt::Windows::Foundation::IInspectable>();
+    }
+    HistoryMotion::Attach(element);
+    TrackCalculatorKeyTransition(elementId, element);
     if (resolved.overridesPerVSG.empty() && resolved.captures.empty()) {
         return;
     }
@@ -8601,6 +8917,8 @@ void StopDiagnosticsReleases() {
 }
 
 void CleanupCustomizations(ElementId elementId) {
+    if (auto entry = calculatorKeyTransitions.extract(elementId); !entry.empty())
+        entry.mapped().Restore();
     // Unconditional: a repeater, or an item element which matched no rule, has
     // no customization state but can still have virtualization bookkeeping.
     g_virtualizingRepeaters.erase(elementId);
@@ -9786,8 +10104,16 @@ void ConfigureCalculatorKeys() {
             std::wstring brush = L"<SolidColorBrush Color=\"";
             brush.append(color);
             brush += L"\"/>";
-            g_resourceVariables.push_back({entry.resource, std::move(brush),
-                                           theme, ResourceVariableType::Xaml});
+            g_resourceVariables.push_back({entry.resource, brush, theme, ResourceVariableType::Xaml});
+            // Calculator disables its operator panel while History is visible.
+            // Keep the fills steady without changing input or disabled text.
+            std::wstring key = entry.resource;
+            constexpr std::wstring_view suffix = L"DefaultBrush";
+            if (key.ends_with(suffix)) {
+                key.replace(key.size() - suffix.size(), suffix.size(), L"DisabledBrush");
+                g_resourceVariables.push_back({std::move(key), std::move(brush),
+                                               theme, ResourceVariableType::Xaml});
+            }
         };
         addBrush(ResourceVariableTheme::Light, value);
         addBrush(ResourceVariableTheme::Dark, entry.dark);
@@ -9800,7 +10126,7 @@ void ConfigureCalculatorKeys() {
         {L"BorderBrush=" + edge});
     AddElementCustomizationRules(
         L"CalculatorApp.Controls.CalculatorButton > ContentPresenter#ContentPresenter",
-        {L"BackgroundTransition:=", L"BorderBrush=" + edge});
+        {L"BorderBrush=" + edge});
     std::wstring equalTemplate = LR"KEY(Template:=<ControlTemplate TargetType="Button">
 <Grid>
   <VisualStateManager.VisualStateGroups>
@@ -9808,6 +10134,7 @@ void ConfigureCalculatorKeys() {
       <VisualState x:Name="Normal"/>
       <VisualState x:Name="PointerOver">
         <VisualState.Setters>
+          <Setter Target="Surface.BorderBrush" Value="Transparent"/>
           <Setter Target="Surface.Background" Value="$hover"/>
         </VisualState.Setters>
       </VisualState>
@@ -9817,14 +10144,15 @@ void ConfigureCalculatorKeys() {
         </VisualState.Setters>
       </VisualState>
       <VisualState x:Name="Disabled">
-        <VisualState.Setters><Setter Target="Surface.Opacity" Value="0.5"/></VisualState.Setters>
+        <VisualState.Setters><Setter Target="KeyGlyph.Opacity" Value="0.5"/></VisualState.Setters>
       </VisualState>
     </VisualStateGroup>
   </VisualStateManager.VisualStateGroups>
   <Border x:Name="Surface" Background="{TemplateBinding Background}"
           BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
           CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
-    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+    <ContentPresenter x:Name="KeyGlyph" Foreground="{TemplateBinding Foreground}"
+        Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
         VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
   </Border>
@@ -9833,10 +10161,15 @@ void ConfigureCalculatorKeys() {
     equalTemplate.replace(equalTemplate.find(L"$hover"), 6, colors.at(L"AeroEqualsHover"));
     equalTemplate.replace(equalTemplate.find(L"$pressed"), 8, colors.at(L"AeroEqualsPressed"));
     AddElementCustomizationRules(L"CalculatorApp.Controls.CalculatorButton#EqualButton", {
+        dark ? L"Foreground=#FFFFFFFF" : L"Foreground=#FF000000",
         L"Background=" + colors.at(L"AeroEqualsFill"), L"BorderBrush=" + edge, equalTemplate});
-    AddElementCustomizationRules(L"Border#BackgroundShade", {
-        L"Background:=<WindhawkBlur BlurAmount=\"24\" TintColor=\"" + history + L"\" NoiseOpacity=\"0\"/>"});
-    AddElementCustomizationRules(L"Border#DockHistoryHolder", {L"Background=" + history});
+    if (Wh_GetIntSetting(L"calculatorHistoryMenuAcrylic")) {
+        AddElementCustomizationRules(L"Border#BackgroundShade", {
+            LR"XAML(Background:=<AcrylicBrush BackgroundSource="Backdrop" TintColor="{ThemeResource SystemChromeMediumLowColor}" TintOpacity="0.08" TintLuminosityOpacity="0.04" FallbackColor="{ThemeResource SystemChromeMediumLowColor}"/>)XAML"});
+    } else {
+        AddElementCustomizationRules(L"Border#BackgroundShade", {L"Background=" + history});
+    }
+    AddElementCustomizationRules(L"Border#DockHistoryHolder, Border#DockMemoryHolder", {L"Background=" + history});
 }
 
 void ProcessAllStylesFromSettings() {
@@ -10082,6 +10415,9 @@ void Stop() noexcept {
 
 
 void UninitializeSettingsAndTap() {
+    HistoryMotion::Stop();
+    for (auto& [id, transition] : std::exchange(calculatorKeyTransitions, {}))
+        transition.Restore();
     if (AppGlass::Handles()) { AppGlass::Stop(); return; }
     RestoreCalculatorOutline();
     RestoreShellBackdrops();

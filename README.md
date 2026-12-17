@@ -1,8 +1,8 @@
 # Windows Aero Glass
 
-**Version 0.9.8** · Windows 11 x64 · [Windhawk](https://windhawk.net/)
+**Version 0.9.17** · Windows 11 x64 · [Windhawk](https://windhawk.net/)
 
-Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Settings and the Windows shell. It also adds glass to the Windows Terminal tab row. Three optional Windhawk Stylers handle the controls inside Settings, Start, Search and the notification panels.
+Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Settings and the Windows shell. It also adds glass to the Windows Terminal tab row. Optional Windhawk Styler presets cover Settings, Start, Search, notification panels and Task View.
 
 <p align="center">
   <img src="screenshots/calculator.jpg" width="28%" alt="Calculator in Standard mode with translucent keys over green wallpaper">
@@ -10,6 +10,14 @@ Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Setting
 </p>
 
 These light-mode screenshots show 0.7.38 with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). The project started with Calculator, so the source file and Windhawk ID still use `calculator-glass`.
+
+## What’s new in 0.9.17
+
+- **Calculator** now gives History and Memory the same sliding panel. The preset keeps both opaque in light mode and leaves full-window blur off. Key outlines disappear on hover and stay consistent when either panel opens.
+- **Settings** uses the same tint for expanded and collapsed cards. The updated preset clears overlapping fills inside expanded rows, including the display list under **Accessibility → Magnifier → Zoom level**.
+- **Task View** has an optional [Taskbar Styler preset](#task-view) with separate controls for window card blur and tint.
+
+If you already use 0.9.8, update the mod source and reimport the Windows Aero Glass and Settings Styler presets to get these changes. You can keep your existing Start Menu Styler and Notification Center Styler presets.
 
 ## Install
 
@@ -46,7 +54,30 @@ Open **Windows Aero Glass → Settings** and look for **Calculator (light)**. Us
 | Operators and functions | `#66FFFFFF` | `#ACFFFFFF` | `#46FFFFFF` |
 | Equals | `#A6FFFFFF` | `#DAFFFFFF` | `#78FFFFFF` |
 
-**Key outlines** defaults to pale white (`#32FFFFFF`). Set it to `#00FFFFFF` for transparent edges. **History panel** controls the fill on the compact History popup and the docked History column. Reopen Calculator after changing the app theme. Dark mode uses a separate built-in palette.
+**Key outlines** defaults to pale white (`#32FFFFFF`). Set it to `#00FFFFFF` for transparent edges. The Equals symbol is black in light mode. Dark mode uses a separate built-in palette. Reopen Calculator after changing the app theme.
+
+#### History and Memory
+
+With Windows animations enabled, the compact panels slide up over 260 ms and down over 180 ms. They keep the same opacity throughout the slide.
+
+| Windhawk setting | Effect |
+| --- | --- |
+| History and Memory panel | Sets the light-mode fill for both compact and docked panels. The preset uses opaque white (`#FFFFFFFF`). The built-in default is translucent (`#88FFFFFF`). |
+| Use menu acrylic for History and Memory | Gives the compact panels the same acrylic as the hamburger menu. |
+| Calculator History and Memory blur amount | Blurs Calculator behind the sliding panel. Set it from 0 to 60. At 0, the keypad stays sharp. Higher values follow the panel’s motion. |
+
+### Task View
+
+The optional [Task View preset](task-view-glass.json) uses [Windows 11 Taskbar Styler](https://windhawk.net/mods/windows-11-taskbar-styler). Keep [Apply-TaskViewGlass.ps1](Apply-TaskViewGlass.ps1) and the JSON file in the same directory. The script merges Task View rules into your existing taskbar settings and saves a backup before writing changes.
+
+From that directory, run these commands in PowerShell. The first previews the changes. The second applies them. Both examples skip the optional reflection image.
+
+```powershell
+.\Apply-TaskViewGlass.ps1 -Preview -Reflection ''
+.\Apply-TaskViewGlass.ps1 -Reflection ''
+```
+
+To add a reflection, pass the path to your own PNG with `-Reflection`. Use `-CardBlur` and `-CardTintPercent` to adjust window cards independently of the background. Both accept values from 0 to 100.
 
 ### Settings, Start and Terminal
 
@@ -67,6 +98,10 @@ Open **Windows Aero Glass → Settings** and look for **Calculator (light)**. Us
 ## Desktop and File Explorer
 
 Install [Aero Explorer Menus](https://github.com/stephenrblake/aero-explorer-menus) for desktop and File Explorer right-click menus. Its **Show menu border** switch controls the outline. Set the same DWMBlurGlass configuration path in both mods to share the tint.
+
+| Desktop right-click menu | File Explorer folder menu |
+| :---: | :---: |
+| ![Desktop menu over bamboo wallpaper](https://raw.githubusercontent.com/stephenrblake/aero-explorer-menus/main/screenshots/desktop.png) | ![Explorer command strip and folder actions on a shared glass background](https://raw.githubusercontent.com/stephenrblake/aero-explorer-menus/main/screenshots/explorer.png) |
 
 For the Explorer window, import the [Explorer Glass preset](https://github.com/stephenrblake/aero-explorer-menus/blob/main/explorer-glass.json) into [Windows 11 File Explorer Styler](https://windhawk.net/mods/windows-11-file-explorer-styler). The menu mod and File Explorer Styler can run together. Taskbar and Win+X styling are separate from these presets.
 

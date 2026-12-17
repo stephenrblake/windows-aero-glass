@@ -34,6 +34,8 @@
   "calculatorLightEquals": "#A6FFFFFF",
   "calculatorLightEqualsHover": "#DAFFFFFF",
   "calculatorLightEqualsPressed": "#78FFFFFF",
+  "calculatorHistoryMenuAcrylic": 0,
   "calculatorLightBorder": "#32FFFFFF",
-  "calculatorLightHistory": "#88FFFFFF"
+  "calculatorHistoryBlur": 0,
+  "calculatorLightHistory": "#FFFFFFFF"
 }
