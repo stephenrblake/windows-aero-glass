@@ -2,7 +2,7 @@
 // @id              calculator-glass
 // @name            Windows Aero Glass
 // @description     Aero glass for Calculator, Settings, Terminal, Start, Quick Settings and Notification Center
-// @version         0.7.38
+// @version         0.9.8
 // @author          Stephen Blake
 // @github          https://github.com/stephenrblake
 // @homepage        https://github.com/stephenrblake/windows-aero-glass
@@ -10,6 +10,7 @@
 // @include         SystemSettings.exe
 // @include         WindowsTerminal.exe
 // @include         StartMenuExperienceHost.exe
+// @include         SearchHost.exe
 // @include         ShellExperienceHost.exe
 // @include         ShellHost.exe
 // @architecture    x86-64
@@ -22,22 +23,13 @@
 /*
 # Windows Aero Glass
 
-Enable Sample behind the window for glass that can stay visible when inactive.
-The Windows Settings backdrop preset applies only to SystemSettings.exe. It
-places one blur brush on the root grid and clears opaque navigation backgrounds.
-Disable Windows 11 Settings Styler while testing, since both use XAML diagnostics
-in the same process. Start uses desktop sampling when available and otherwise
-paints the Aero texture in its AcrylicOverlay. Disable Windows 11 Start Menu Styler
-while this preset is active, since it also uses XAML diagnostics in Start.
+Use settings-glass.json with Windows 11 Settings Styler and start-search-glass.json
+with Windows 11 Start Menu Styler. Each Styler owns XAML diagnostics in its apps.
+This mod supplies DWMBlurGlass backdrops, texture tracking and dynamic tint fixes.
 
 Start suppresses native XAML acrylic grain while its backdrop is enabled.
-Quick Settings and Notification Center share a grain removal switch because
-it affects all XAML acrylic in each active shell host. Notification Center
-desktop sampling requires both its reflection and Sample behind the window.
-Already drawn acrylic may keep its grain until the next sign-in.
-
-Calculator-style buttons follow the enabled Quick Settings and Notification
-Center presets. Checked toggles and disabled controls keep their native states.
+Use notification-center-glass.json with Windows 11 Notification Center Styler
+for shell panels. This mod syncs its tint and repairs collapsed pinned folders.
 
 Set DWMBlurGlass config.ini to the full path to its data\config.ini to reuse
 the configured blur radius, active/inactive theme blend colors, and Aero texture.
@@ -51,8 +43,8 @@ style targeting its actual root background. Use
 Background:=<WindhawkBlur BlurAmount="18" TintColor="#20303030"/>.
 Use an opaque diagnostic color first if the target is uncertain.
 
-Calculator and Settings use their Windhawk brush radii. Turning off Windows
-Transparency effects restores the stock appearance in both apps.
+Windows transparency effects control the desktop-sampling brush. Styler presets
+are configured separately in each official mod.
 
 Based on Windows 11 Settings Styler by m417z.
 */
@@ -69,30 +61,56 @@ Based on Windows 11 Settings Styler by m417z.
 - terminalGlass: true
   $name: Windows Terminal tab row glass
   $description: Apply Aero glass to Terminal's tab row and remove native XAML acrylic grain. Terminal profiles still control pane opacity.
-- shellFlyoutGlass: true
-  $name: Quick Settings glass
-  $description: Apply Aero glass to Quick Settings and its media controls. Disable Notification Center Styler when using this option.
-- shellGlassButtons: true
-  $name: Calculator-style buttons
-  $description: Use translucent fills on Quick Settings tiles, Focus controls and notification actions. Turn off to restore the Windows button styles.
-- shellRemoveAcrylicNoise: true
-  $name: Remove shell flyout acrylic grain
-  $description: When Quick Settings glass or Notification Center reflection is on, hide native XAML grain across both flyouts and other surfaces in the same hosts.
-- notificationCenterReflection: false
-  $name: Notification Center Aero reflection
-  $description: Experimental. Add the Aero texture behind notification content. Disable Notification Center Styler when using this option.
-- notificationHostBackdrop: true
-  $name: Notification Center desktop sampling
-  $description: Requires Notification Center Aero reflection and Sample behind the window. Use desktop blur on supported notification and calendar panels.
-- settingsLightRowOpacity: 32
-  $name: Settings light-mode row opacity
-  $description: White fill percentage for Settings rows, controls, and Home cards in light mode. It also softens acrylic popup tint. Set to 100 to use the original backgrounds.
+- shellDwmTint: true
+  $name: Sync Notification Center Styler tint
+  $description: Update the AeroNCPanel and AeroNCJump colors from DWMBlurGlass.
+- shellAeroReflection: true
+  $name: Aero reflections on shell panels
+  $description: Use the DWMBlurGlass texture and intensity on Notifications, Calendar, Quick Settings and media controls.
+- jumpInstantClose: true
+  $name: Dismiss jump list content and glass together
+  $description: Hide the jump list as one unit before Windows disconnects the blur.
+- fixPinnedFolders: true
+  $name: Repair collapsed pinned folders in taskbar jump lists
 - settingsRemoveAcrylicNoise: false
   $name: Remove Settings acrylic grain
   $description: Hide the noise texture in Settings acrylic, including dropdowns and search suggestions. Reopen Settings after changing this option.
 - calculatorRemoveAcrylicNoise: true
   $name: Remove Calculator acrylic grain
   $description: Hide the noise texture in Calculator acrylic, including the hamburger menu and context menus. Reopen Calculator after changing this option.
+- calculatorLightNumber: "#88FFFFFF"
+  $name: Calculator (light) – Number keys
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightNumberHover: "#C4FFFFFF"
+  $name: Calculator (light) – Number keys on hover
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightNumberPressed: "#62FFFFFF"
+  $name: Calculator (light) – Number keys when pressed
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightOperator: "#66FFFFFF"
+  $name: Calculator (light) – Operators and function keys
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightOperatorHover: "#ACFFFFFF"
+  $name: Calculator (light) – Operators and function keys on hover
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightOperatorPressed: "#46FFFFFF"
+  $name: Calculator (light) – Operators and function keys when pressed
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightEquals: "#A6FFFFFF"
+  $name: Calculator (light) – Equals key
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightEqualsHover: "#DAFFFFFF"
+  $name: Calculator (light) – Equals key on hover
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightEqualsPressed: "#78FFFFFF"
+  $name: Calculator (light) – Equals key when pressed
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightBorder: "#32FFFFFF"
+  $name: Calculator (light) – Key outlines
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
+- calculatorLightHistory: "#88FFFFFF"
+  $name: Calculator (light) – History panel
+  $description: 'Use #AARRGGBB for opacity and color, or #RRGGBB for a solid color.'
 - calculatorFrameSyncedReflection: false
   $name: Sync Calculator reflection to XAML frames
   $description: Experimental. Update the desktop-anchored reflection on Calculator's XAML rendering event instead of the timer.
@@ -116,7 +134,7 @@ Based on Windows 11 Settings Styler by m417z.
   $description: 0 keeps the reflection desktop-anchored. 50 halves its movement within Settings as you drag. 100 makes it follow the window.
 - startMenuBackdrop: true
   $name: Start menu backdrop
-  $description: Use desktop glass when available, with native Start acrylic as a fallback.
+  $description: Render the Start and Search backdrops alongside the Windows 11 Start Menu Styler preset.
 - dwmBlurGlassConfig: ""
   $name: DWMBlurGlass config.ini
   $description: Full path to DWMBlurGlass's data\config.ini. Leave empty to use the brush's own settings.
@@ -160,7 +178,6 @@ Based on Windows 11 Settings Styler by m417z.
 
 
 std::atomic<DWORD> g_targetThreadId = 0;
-
 // An InstanceHandle is the address of an interface on the element, so it names
 // an element only for as long as that element lives: an element allocated over
 // a destroyed one is reported under the same handle. Everything the mod records
@@ -398,22 +415,16 @@ bool VisualTreeWatcher::ReleaseDiagnosticsReference(InstanceHandle handle)
 
 void RequestNativeBackdrop();
 void ApplySettingsCaptionColors();
-void TrackSettingsRowTheme(wux::FrameworkElement const& root);
 bool IsShellFlyoutProcess();
 bool IsStartMenuProcess();
 bool EnableShellHostBackdrop();
 bool IsTerminalProcess();
 void InstallAcrylicNoiseHook(wux::FrameworkElement const& element = nullptr);
-void QueueNotificationCenterReflection(wux::FrameworkElement const& element);
+void ProcessAllStylesFromSettings();
 
 HRESULT VisualTreeWatcher::OnVisualTreeChange(ParentChildRelation relation, VisualElement element, VisualMutationType mutationType) try
 {
-    if (GetCurrentThreadId() != g_targetThreadId)
-    {
-        Wh_Log(L"Not initialized for thread %u", GetCurrentThreadId());
-        return S_OK;
-    }
-
+    if (GetCurrentThreadId() != g_targetThreadId) return S_OK;
     Wh_Log(L"========================================");
 
     switch (mutationType)
@@ -447,24 +458,13 @@ HRESULT VisualTreeWatcher::OnVisualTreeChange(ParentChildRelation relation, Visu
             {
                 const auto name = frameworkElement.Name();
                 Wh_Log(L"FrameworkElement name: %s", name.c_str());
-                if (IsShellFlyoutProcess() || IsTerminalProcess() || IsStartMenuProcess()) {
+                if (IsTerminalProcess()) {
                     InstallAcrylicNoiseHook(frameworkElement);
                 } else if (name == L"RootPageGrid" || name == L"PageRoot") {
                     InstallAcrylicNoiseHook();
                 }
-                if (name == L"RootPageGrid") {
-                    TrackSettingsRowTheme(frameworkElement);
-                    RequestNativeBackdrop();
-                    ApplySettingsCaptionColors();
-                }
                 TrackSplitView(frameworkElement);
                 TrackSplitViewChildHost(frameworkElement);
-                // Calendar can load before the notification list, or on its own.
-                if (name == L"CalendarCenterGrid" && IsShellFlyoutProcess() &&
-                    Wh_GetIntSetting(L"notificationCenterReflection") &&
-                    !winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
-                    EnableShellHostBackdrop();
-                }
                 if (elementId == ElementId::None)
                 {
                     Wh_Log(L"Skipping element which can't be given an id");
@@ -472,9 +472,6 @@ HRESULT VisualTreeWatcher::OnVisualTreeChange(ParentChildRelation relation, Visu
                 else
                 {
                     ApplyCustomizations(elementId, frameworkElement, element.Type);
-                }
-                if (name == L"NotificationCenterGrid") {
-                    QueueNotificationCenterReflection(frameworkElement);
                 }
             }
             else
@@ -785,6 +782,7 @@ using namespace std::string_view_literals;
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
+#include <winrt/Windows.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Windows.UI.Xaml.Hosting.h>
 #include <winrt/Windows.UI.Xaml.Markup.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
@@ -1084,19 +1082,14 @@ int ElementTreeLcaDepth(ElementTreeNode const* a, ElementTreeNode const* b) {
     return static_cast<int>(a->depth);
 }
 
-enum class SettingsStyleScope { AllThemes, StandardThemes, Light, LightPaleFill, Dark, ShellLight, ShellDark };
 
 struct ElementCustomizationRules {
     ElementMatcher elementMatcher;
     std::vector<ElementMatcher> parentElementMatchers;
     PropertyOverridesMaybeUnresolved propertyOverrides;
-    SettingsStyleScope settingsScope = SettingsStyleScope::AllThemes;
 };
 
 std::vector<ElementCustomizationRules> g_elementsCustomizationRules;
-bool g_settingsRowStylesEnabled;
-std::optional<wux::ElementTheme> g_settingsRowTheme;
-wux::FrameworkElement::ActualThemeChanged_revoker g_settingsRowThemeChanged;
 
 struct ElementPropertyCustomizationState {
     std::optional<winrt::Windows::Foundation::IInspectable> originalValue;
@@ -1726,7 +1719,6 @@ public:
                   winrt::hstring fallbackThemeResourceKey,
                   bool reflectionOnly);
     ~XamlBlurBrush();
-
     void OnConnected();
     void OnDisconnected();
 
@@ -2909,6 +2901,8 @@ struct DwmBlurGlassAppearance {
     float radius;
     float reflectionOpacity = 0;
     std::filesystem::path reflectionFile;
+    bool hasTint = false;
+    float menuLuminosity = 0.14f;
 };
 
 DwmBlurGlassAppearance ReadDwmBlurGlassAppearance(
@@ -2941,7 +2935,8 @@ DwmBlurGlassAppearance ReadDwmBlurGlassAppearance(
     auto colorValue = read(colorKey);
     wchar_t* end = nullptr;
     auto packed = std::wcstoull(colorValue.c_str(), &end, 10);
-    if (end != colorValue.c_str() && !*end && packed <= UINT32_MAX) {
+    const bool hasTint = end != colorValue.c_str() && !*end && packed <= UINT32_MAX;
+    if (hasTint) {
         // The high byte is alpha, followed by the Windows COLORREF channels.
         tint = {static_cast<uint8_t>(packed >> 24),
                 GetRValue(packed), GetGValue(packed), GetBValue(packed)};
@@ -2965,6 +2960,8 @@ DwmBlurGlassAppearance ReadDwmBlurGlassAppearance(
         materialRadius = globalRadius;
     }
     DwmBlurGlassAppearance appearance{tint, materialRadius};
+    appearance.hasTint = hasTint;
+    appearance.menuLuminosity = readFloat(L"luminosityOpacity", 0.14f, 1.0f);
     if (readBool(L"reflection")) {
         appearance.reflectionOpacity = readFloat(L"glassIntensity", 1.0f, 1.0f);
         auto texture = readBool(L"customAeroTexture")
@@ -2979,7 +2976,7 @@ DwmBlurGlassAppearance ReadDwmBlurGlassAppearance(
     return appearance;
 }
 
-Media::LoadedImageSurface LoadDwmBlurGlassReflection(const std::filesystem::path& path) {
+winrt::Windows::Storage::Streams::InMemoryRandomAccessStream OpenReflectionStream(const std::filesystem::path& path) {
     std::ifstream input(path, std::ios::binary | std::ios::ate);
     auto size = input.tellg();
     if (size <= 0 || size > 32 * 1024 * 1024) {
@@ -2999,9 +2996,15 @@ Media::LoadedImageSurface LoadDwmBlurGlassReflection(const std::filesystem::path
     writer.StoreAsync().get();
     writer.DetachStream();
     stream.Seek(0);
-    return Media::LoadedImageSurface::StartLoadFromStream(stream);
+    return stream;
+}
+Media::LoadedImageSurface LoadDwmBlurGlassReflection(const std::filesystem::path& path) {
+    auto stream = OpenReflectionStream(path);
+    return stream ? Media::LoadedImageSurface::StartLoadFromStream(stream) : nullptr;
 }
 }  // namespace
+
+void UpdateCalculatorFrame(HWND core);
 
 void XamlBlurBrush::UpdateReflectionPosition()
 {
@@ -3020,6 +3023,7 @@ void XamlBlurBrush::UpdateReflectionPosition()
     if (!IsWindow(m_reflectionWindow)) {
         m_reflectionWindow = GetCoreWnd();
     }
+    UpdateCalculatorFrame(m_reflectionWindow);
     POINT clientOrigin{};
     if (!m_reflectionWindow || IsIconic(GetAncestor(m_reflectionWindow, GA_ROOT)) ||
         !ClientToScreen(m_reflectionWindow, &clientOrigin)) {
@@ -3263,7 +3267,6 @@ wuc::CompositionBrush XamlBlurBrush::CreateEffectBrush()
     if (reflectionSetting || IsTerminalProcess()) {
         appearance.radius = m_blurAmount;
     }
-
     const bool reflectionEnabled = !reflectionSetting || Wh_GetIntSetting(reflectionSetting);
     auto reflection = reflectionEnabled && appearance.reflectionOpacity > 0
                           ? GetReflectionBrush(appearance.reflectionFile)
@@ -5597,16 +5600,6 @@ ElementResolvedRules FindElementPropertyOverrides(FrameworkElement element,
          it != g_elementsCustomizationRules.rend(); ++it) {
         auto& override = *it;
 
-        if ((override.settingsScope == SettingsStyleScope::Light ||
-             override.settingsScope == SettingsStyleScope::LightPaleFill) &&
-            g_settingsRowTheme != wux::ElementTheme::Light) {
-            continue;
-        }
-        if (override.settingsScope == SettingsStyleScope::Dark &&
-            g_settingsRowTheme != wux::ElementTheme::Dark) {
-            continue;
-        }
-
         VisualStateGroup visualStateGroup = nullptr;
 
         if (!TestElementMatcher(element, override.elementMatcher,
@@ -5676,17 +5669,6 @@ ElementResolvedRules FindElementPropertyOverrides(FrameworkElement element,
         if (!matchParents(matchParents, element, 0)) {
             continue;
         }
-        const bool shellTheme = override.settingsScope == SettingsStyleScope::ShellLight ||
-                                override.settingsScope == SettingsStyleScope::ShellDark;
-        if (shellTheme && (element.ActualTheme() == ElementTheme::Dark) !=
-                              (override.settingsScope == SettingsStyleScope::ShellDark)) {
-            continue;
-        }
-        if ((shellTheme || override.settingsScope == SettingsStyleScope::StandardThemes) &&
-            winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
-            continue;
-        }
-
         const auto& resolvedRules = GetResolvedPropertyOverrides(
             override.elementMatcher.type,
             fallbackClassName ? fallbackClassName
@@ -5699,17 +5681,6 @@ ElementResolvedRules FindElementPropertyOverrides(FrameworkElement element,
             result.overridesPerVSG[visualStateGroup];
         for (const auto& [property, valuesPerVisualState] :
              resolvedRules.propertyOverrides) {
-            if (override.settingsScope == SettingsStyleScope::LightPaleFill) {
-                const auto brush = element.GetValue(property).try_as<Media::SolidColorBrush>();
-                if (!brush) {
-                    continue;
-                }
-                const auto color = brush.Color();
-                const auto [low, high] = std::minmax({color.R, color.G, color.B});
-                if (low < 225 || high - low > 18 || color.A * brush.Opacity() < 128) {
-                    continue;
-                }
-            }
             bool propertyInserted = propertiesAdded.insert(property).second;
             if (!propertyInserted) {
                 continue;
@@ -7896,6 +7867,90 @@ void HandleVirtualizingRepeater(ElementId elementId, FrameworkElement element) {
 
 void MergeResourceVariables();
 
+// Only scale state-specific properties here. Writing a temporary hover brush
+// to Background gives it a local value that outlives the visual state.
+namespace StartTints {
+struct Fill {
+    DependencyProperty property;
+    int64_t token = 0;
+    wf::IInspectable original{nullptr};
+    Media::SolidColorBrush applied{nullptr};
+
+    void Refresh(DependencyObject const& element) {
+        auto brush = element.GetValue(property).try_as<Media::SolidColorBrush>();
+        if (brush && brush == applied) return;
+        applied = nullptr;
+        if (!brush || !brush.Color().A || !brush.Opacity() ||
+            winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) return;
+        original = ReadLocalValueWithWorkaround(element, property);
+        applied = Media::SolidColorBrush(brush.Color());
+        applied.Opacity(brush.Opacity() * 0.5);
+        element.SetValue(property, applied);
+    }
+};
+
+struct Item {
+    winrt::weak_ref<FrameworkElement> element;
+    std::vector<std::shared_ptr<Fill>> fills;
+};
+thread_local std::unordered_map<ElementId, Item> items;
+thread_local bool enabled = false;
+
+void Restore(ElementId id) {
+    auto node = items.extract(id);
+    if (!node) return;
+    auto element = node.mapped().element.get();
+    if (!element) return;
+    for (auto& fill : node.mapped().fills) {
+        try {
+            element.UnregisterPropertyChangedCallback(fill->property, fill->token);
+            if (!fill->applied || element.GetValue(fill->property) != fill->applied) continue;
+            if (fill->original == DependencyProperty::UnsetValue()) {
+                element.ClearValue(fill->property);
+            } else {
+                element.SetValue(fill->property, fill->original);
+            }
+        } catch (...) {
+            Wh_Log(L"Start item removed while restoring tint");
+        }
+    }
+}
+
+void Track(ElementId id, FrameworkElement const& element) try {
+    if (!enabled || items.contains(id)) return;
+    using namespace Controls;
+    using namespace Controls::Primitives;
+    auto watch = [&](DependencyProperty property) {
+        auto& item = items[id];
+        item.element = element;
+        auto fill = std::make_shared<Fill>(Fill{property});
+        item.fills.push_back(fill);
+        fill->token = element.RegisterPropertyChangedCallback(property,
+            [weak = std::weak_ptr<Fill>(fill)](auto const& sender, auto const&) {
+                try {
+                    if (auto current = weak.lock()) current->Refresh(sender);
+                } catch (...) {
+                    Wh_Log(L"Start tint transition failed");
+                }
+            });
+        fill->Refresh(element);
+    };
+    if (element.try_as<ListViewItemPresenter>()) {
+        watch(ListViewItemPresenter::PointerOverBackgroundProperty());
+        watch(ListViewItemPresenter::PressedBackgroundProperty());
+        watch(ListViewItemPresenter::SelectedBackgroundProperty());
+        watch(ListViewItemPresenter::SelectedPointerOverBackgroundProperty());
+        watch(ListViewItemPresenter::SelectedPressedBackgroundProperty());
+    } else if (element.try_as<GridViewItemPresenter>()) {
+        watch(GridViewItemPresenter::PointerOverBackgroundProperty());
+        watch(GridViewItemPresenter::SelectedBackgroundProperty());
+        watch(GridViewItemPresenter::SelectedPointerOverBackgroundProperty());
+    }
+} catch (...) {
+    Wh_Log(L"Could not track Start tint: %08X", winrt::to_hresult());
+}
+} // namespace StartTints
+
 void ApplyCustomizations(ElementId elementId,
                          FrameworkElement element,
                          PCWSTR fallbackClassName) {
@@ -8911,10 +8966,8 @@ std::vector<std::wstring_view> SplitTargetString(std::wstring_view target) {
 
 void AddElementCustomizationRulesForSingleTarget(
     std::wstring_view target,
-    const std::vector<std::wstring>& styles,
-    SettingsStyleScope settingsScope) {
+    const std::vector<std::wstring>& styles) {
     ElementCustomizationRules elementCustomizationRules;
-    elementCustomizationRules.settingsScope = settingsScope;
 
     auto targetParts = SplitStringView(target, L" > ");
 
@@ -9010,14 +9063,12 @@ void AddElementCustomizationRulesForSingleTarget(
 }
 
 void AddElementCustomizationRules(std::wstring_view target,
-                                  const std::vector<std::wstring>& styles,
-                                  SettingsStyleScope settingsScope = SettingsStyleScope::AllThemes) {
+                                  const std::vector<std::wstring>& styles) {
     auto targets = SplitTargetString(target);
 
     for (const auto& singleTarget : targets) {
         try {
-            AddElementCustomizationRulesForSingleTarget(singleTarget, styles,
-                                                       settingsScope);
+            AddElementCustomizationRulesForSingleTarget(singleTarget,styles);
         } catch (winrt::hresult_error const& ex) {
             Wh_Log(L"Error %08X for target %.*s", ex.code(),
                    static_cast<int>(singleTarget.length()),
@@ -9389,6 +9440,43 @@ struct NativeBackdropState {
 
 NativeBackdropState g_nativeBackdrop;
 
+struct CalculatorOutline {
+    HWND frame{};
+    DWORD pid{}, tid{}, previous{DWMWA_COLOR_DEFAULT};
+    bool applied{};
+} g_calculatorOutline;
+
+void RestoreCalculatorOutline() {
+    auto old = std::exchange(g_calculatorOutline, CalculatorOutline{});
+    DWORD pid{};
+    if (old.applied && GetWindowThreadProcessId(old.frame, &pid) == old.tid &&
+        pid == old.pid) {
+        DwmSetWindowAttribute(old.frame, DWMWA_BORDER_COLOR, &old.previous, sizeof(old.previous));
+    }
+}
+
+void UpdateCalculatorFrame(HWND core) {
+    if (!core || _wcsicmp(CurrentProcessFilename().c_str(), L"CalculatorApp.exe")) return;
+    auto frame = GetAncestor(core, GA_ROOT);
+    auto& state = g_calculatorOutline;
+    if (!frame || state.frame == frame) return;
+    RestoreCalculatorOutline();
+    state.frame = frame;
+    state.tid = GetWindowThreadProcessId(frame, &state.pid);
+    HIGHCONTRASTW hc{sizeof(hc)};
+    if (!state.tid || (SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0) &&
+                       (hc.dwFlags & HCF_HIGHCONTRASTON))) return;
+    DWORD none = DWMWA_COLOR_NONE;
+    HRESULT hr = DwmGetWindowAttribute(frame, DWMWA_BORDER_COLOR, &state.previous, sizeof(state.previous));
+    // Some Windows builds support setting this attribute but reject reads.
+    if (FAILED(hr)) state.previous = DWMWA_COLOR_DEFAULT;
+    if (state.previous != none) {
+        hr = DwmSetWindowAttribute(frame, DWMWA_BORDER_COLOR, &none, sizeof(none));
+        state.applied = SUCCEEDED(hr);
+    }
+    Wh_SetIntValue(L"CalculatorOutlineStatus", hr);
+}
+
 void ClearNativeBackdropRequest() {
     auto& state = g_nativeBackdrop;
     DWORD process{};
@@ -9445,11 +9533,6 @@ bool IsStartMenuProcess() {
     return _wcsicmp(CurrentProcessFilename().c_str(), L"StartMenuExperienceHost.exe") == 0;
 }
 
-bool ShellFlyoutGlassEnabled() {
-    return Wh_GetIntSetting(L"shellFlyoutGlass") ||
-           Wh_GetIntSetting(L"notificationCenterReflection");
-}
-
 void UpdateAcrylicNoiseSetting() {
     const auto& process = CurrentProcessFilename();
     g_removeAcrylicNoise =
@@ -9458,9 +9541,7 @@ void UpdateAcrylicNoiseSetting() {
         (_wcsicmp(process.c_str(), L"CalculatorApp.exe") == 0 &&
          Wh_GetIntSetting(L"calculatorRemoveAcrylicNoise")) ||
         (IsTerminalProcess() && Wh_GetIntSetting(L"terminalGlass")) ||
-        (IsStartMenuProcess() && Wh_GetIntSetting(L"startMenuBackdrop")) ||
-        (IsShellFlyoutProcess() && ShellFlyoutGlassEnabled() &&
-         Wh_GetIntSetting(L"shellRemoveAcrylicNoise"));
+        (IsStartMenuProcess() && Wh_GetIntSetting(L"startMenuBackdrop"));
 }
 
 using SetCompositionEffectSource_t = HRESULT(WINAPI*)(void*, HSTRING, void*);
@@ -9594,27 +9675,6 @@ void RestoreSettingsCaptionColors() {
     }
 }
 
-void TrackSettingsRowTheme(wux::FrameworkElement const& root) {
-    if (!g_settingsRowStylesEnabled || g_settingsRowThemeChanged) {
-        return;
-    }
-
-    auto getTheme = [](wux::FrameworkElement const& element) -> std::optional<wux::ElementTheme> {
-        if (winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
-            return std::nullopt;
-        }
-        return element.ActualTheme();
-    };
-    g_settingsRowTheme = getTheme(root);
-    g_settingsRowThemeChanged = root.ActualThemeChanged(
-        winrt::auto_revoke, [getTheme](auto const& sender, auto const&) {
-            const auto theme = getTheme(sender);
-            if (std::exchange(g_settingsRowTheme, theme) != theme) {
-                ReapplyCustomizationsForSubtree(sender);
-            }
-        });
-}
-
 bool IsTerminalProcess() {
     return _wcsicmp(CurrentProcessFilename().c_str(), L"WindowsTerminal.exe") == 0;
 }
@@ -9627,50 +9687,37 @@ bool IsShellFlyoutProcess() {
            _wcsicmp(process.c_str(), L"ShellHost.exe") == 0;
 }
 
-using NotificationGrid = wux::Controls::Grid;
-using NotificationOverlay = wux::Controls::Border;
-using NotificationOverlayTimer = winrt::Windows::System::DispatcherQueueTimer;
-
-std::vector<winrt::weak_ref<NotificationGrid>> g_pendingNotificationGrids;
-std::vector<std::pair<winrt::weak_ref<NotificationGrid>, winrt::weak_ref<NotificationOverlay>>>
-    g_notificationOverlays;
-NotificationOverlayTimer g_notificationOverlayTimer{nullptr};
-NotificationOverlayTimer::Tick_revoker g_notificationOverlayTick;
-
-std::unordered_map<HWND, BOOL> g_shellBackdropWindows;
+thread_local std::unordered_map<HWND, BOOL> g_shellBackdropWindows;
 
 bool EnableShellHostBackdrop() {
-    if ((IsShellFlyoutProcess() && !Wh_GetIntSetting(L"notificationHostBackdrop")) ||
-        !Wh_GetIntSetting(L"sampleBehindWindow")) {
-        return false;
-    }
+    if (!Wh_GetIntSetting(L"sampleBehindWindow")) return false;
 
-    HWND host = nullptr;
+    struct Candidate {
+        PCWSTR className;
+        HWND window = nullptr;
+    } candidate{L"Windows.UI.Core.CoreWindow"};
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM context) -> BOOL {
+        auto& target = *reinterpret_cast<Candidate*>(context);
         wchar_t name[64];
         if (!GetClassNameW(window, name, ARRAYSIZE(name)) ||
-            (_wcsicmp(name, L"ControlCenterWindow") &&
-             _wcsicmp(name, L"Windows.UI.Core.CoreWindow"))) {
+            _wcsicmp(name, target.className)) {
             return TRUE;
         }
-        auto& candidate = *reinterpret_cast<HWND*>(context);
-        if (candidate) {
-            candidate = nullptr;
+        if (target.window) {
+            target.window = nullptr;
             return FALSE;
         }
-        candidate = window;
+        target.window = window;
         return TRUE;
-    }, reinterpret_cast<LPARAM>(&host));
+    }, reinterpret_cast<LPARAM>(&candidate));
+    HWND host = candidate.window;
     if (!host) {
         Wh_Log(L"Shell desktop sampling: no unique shell window on the XAML thread");
         return false;
     }
-    if (g_shellBackdropWindows.contains(host)) {
-        return true;
-    }
-
     BOOL previous = FALSE;
     DwmGetWindowAttribute(host, DWMWA_USE_HOSTBACKDROPBRUSH, &previous, sizeof(previous));
+    if (previous && g_shellBackdropWindows.contains(host)) return true;
     const BOOL enabled = TRUE;
     const HRESULT result = DwmSetWindowAttribute(
         host, DWMWA_USE_HOSTBACKDROPBRUSH, &enabled, sizeof(enabled));
@@ -9682,86 +9729,7 @@ bool EnableShellHostBackdrop() {
     return true;
 }
 
-void AttachNotificationCenterReflection(NotificationGrid const& grid) {
-    auto children = grid.Children();
-    for (const auto& child : children) {
-        if (auto element = child.try_as<wux::FrameworkElement>();
-            element && element.Name() == L"AeroGlassNotificationReflection") {
-            return;
-        }
-    }
-
-    const bool hostBackdrop = EnableShellHostBackdrop();
-    NotificationOverlay overlay;
-    overlay.Name(L"AeroGlassNotificationReflection");
-    overlay.IsHitTestVisible(false);
-    overlay.CornerRadius(grid.CornerRadius());
-    NotificationGrid::SetRowSpan(overlay, std::max(1u, grid.RowDefinitions().Size()));
-    NotificationGrid::SetColumnSpan(overlay, std::max(1u, grid.ColumnDefinitions().Size()));
-    overlay.Background(winrt::make<XamlBlurBrush>(
-        overlay, 18.0f, winrt::Windows::UI::Color{0x20, 0x30, 0x30, 0x30}, std::nullopt, winrt::hstring{},
-        std::nullopt, std::nullopt, std::nullopt, std::nullopt, std::nullopt,
-        winrt::hstring{}, !hostBackdrop));
-
-    // Keep native acrylic under the compositor brush as a fallback.
-    g_notificationOverlays.emplace_back(grid, overlay);
-    children.InsertAt(0, overlay);
-    Wh_Log(L"Attached Notification Center Aero reflection overlay");
-}
-
-void QueueNotificationCenterReflection(wux::FrameworkElement const& element) {
-    if (!IsShellFlyoutProcess() || !Wh_GetIntSetting(L"notificationCenterReflection")) {
-        return;
-    }
-    auto grid = element.try_as<NotificationGrid>();
-    if (!grid || winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
-        return;
-    }
-
-    if (!g_notificationOverlayTimer) {
-        auto dispatcher = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
-        if (!dispatcher) {
-            return;
-        }
-        g_notificationOverlayTimer = dispatcher.CreateTimer();
-        g_notificationOverlayTimer.Interval(std::chrono::milliseconds(20));
-        g_notificationOverlayTimer.IsRepeating(false);
-        g_notificationOverlayTick = g_notificationOverlayTimer.Tick(winrt::auto_revoke,
-            [](auto&&, auto&&) {
-                std::erase_if(g_notificationOverlays, [](const auto& pair) { return !pair.second.get(); });
-                for (const auto& pending : std::exchange(g_pendingNotificationGrids, {})) {
-                    if (auto grid = pending.get()) {
-                        try {
-                            AttachNotificationCenterReflection(grid);
-                        } catch (...) {
-                            Wh_Log(L"Notification Center reflection could not be attached: %08X", winrt::to_hresult());
-                        }
-                    }
-                }
-            });
-    }
-    g_pendingNotificationGrids.emplace_back(grid);
-    g_notificationOverlayTimer.Start();
-}
-
-void RemoveNotificationCenterReflections() {
-    g_notificationOverlayTick.revoke();
-    if (g_notificationOverlayTimer) {
-        g_notificationOverlayTimer.Stop();
-        g_notificationOverlayTimer = nullptr;
-    }
-    g_pendingNotificationGrids.clear();
-    for (const auto& [weakGrid, weakOverlay] : std::exchange(g_notificationOverlays, {})) {
-        auto grid = weakGrid.get();
-        auto overlay = weakOverlay.get();
-        if (grid && overlay) {
-            auto children = grid.Children();
-            uint32_t index;
-            if (children.IndexOf(overlay, index)) {
-                children.RemoveAt(index);
-            }
-        }
-    }
+void RestoreShellBackdrops() {
     for (const auto& [window, previous] : std::exchange(g_shellBackdropWindows, {})) {
         if (GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId()) {
             DwmSetWindowAttribute(window, DWMWA_USE_HOSTBACKDROPBRUSH, &previous, sizeof(previous));
@@ -9769,55 +9737,109 @@ void RemoveNotificationCenterReflections() {
     }
 }
 
-void AddShellButtonStyles() {
-    // Only override unchecked, enabled states. Windows owns the accent fill
-    // for checked tiles, the disabled treatment and the split button geometry.
-    // Calculator's % and CE keys use 25% white in light mode.
-    const std::vector<std::wstring> light{
-        L"Background@Normal=#40FFFFFF",
-        L"Background@PointerOver=#64FFFFFF",
-        L"Background@Pressed=#26FFFFFF",
+// Calculator uses separate brushes for the number pad and operators.
+// Limit these resources to Calculator so other app themes remain independent.
+void ConfigureCalculatorKeys() {
+    if (_wcsicmp(CurrentProcessFilename().c_str(), L"CalculatorApp.exe") ||
+        winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
+        return;
+    }
+    struct KeyColor {
+        PCWSTR setting;
+        PCWSTR resource;
+        PCWSTR light;
+        PCWSTR dark;
     };
-    const std::vector<std::wstring> dark{
-        L"Background@Normal=#40282828",
-        L"Background@PointerOver=#643C3C3C",
-        L"Background@Pressed=#26181818",
+    static constexpr KeyColor palette[] = {
+        {L"calculatorLightNumber", L"CalcButtonFillColorDefaultBrush", L"#88FFFFFF", L"#28FFFFFF"},
+        {L"calculatorLightNumberHover", L"CalcButtonFillColorHoverBrush", L"#C4FFFFFF", L"#40FFFFFF"},
+        {L"calculatorLightNumberPressed", L"CalcButtonFillColorPressedBrush", L"#62FFFFFF", L"#18FFFFFF"},
+        {L"calculatorLightOperator", L"CalcButtonAltFillColorDefaultBrush", L"#66FFFFFF", L"#16FFFFFF"},
+        {L"calculatorLightOperatorHover", L"CalcButtonAltFillColorHoverBrush", L"#ACFFFFFF", L"#32FFFFFF"},
+        {L"calculatorLightOperatorPressed", L"CalcButtonAltFillColorPressedBrush", L"#46FFFFFF", L"#0CFFFFFF"},
+        {L"calculatorLightEquals", L"AeroEqualsFill", L"#A6FFFFFF", L"#34FFFFFF"},
+        {L"calculatorLightEqualsHover", L"AeroEqualsHover", L"#DAFFFFFF", L"#4CFFFFFF"},
+        {L"calculatorLightEqualsPressed", L"AeroEqualsPressed", L"#78FFFFFF", L"#24FFFFFF"},
+        {L"calculatorLightBorder", L"AeroKeyEdge", L"#32FFFFFF", L"#14FFFFFF"},
+        {L"calculatorLightHistory", L"AeroHistoryFill", L"#88FFFFFF", L"#80202020"},
     };
-    auto styleButton = [&](std::wstring target) {
-        target += L" > ContentPresenter@CommonStates";
-        AddElementCustomizationRules(target, light, SettingsStyleScope::ShellLight);
-        AddElementCustomizationRules(target, dark, SettingsStyleScope::ShellDark);
-    };
-    if (Wh_GetIntSetting(L"shellFlyoutGlass")) {
-        for (auto target : {
-                 L"ControlCenter.PaginatedToggleButton",
-                 L"QuickActions.AccessibleToggleButton",
-                 L"Grid#ControlCenterRegion > * > Button#SplitL2Button",
-                 L"Grid#ControlCenterRegion > * > Button#FooterButton",
-                 L"Grid#ControlCenterRegion > * > Button#VolumeL2Button",
-             }) {
-            styleButton(target);
+    bool dark = false;
+    if (auto app = Application::Current()) {
+        dark = app.RequestedTheme() == ApplicationTheme::Dark;
+    }
+    if (auto window = Window::Current()) {
+        if (auto root = window.Content().try_as<FrameworkElement>()) {
+            dark = root.ActualTheme() == ElementTheme::Dark;
         }
     }
-    if (Wh_GetIntSetting(L"notificationCenterReflection")) {
-        for (auto target : {
-                 L"Grid#FocusGrid > * > Button#DecreaseTimeButton",
-                 L"Grid#FocusGrid > * > Button#IncreaseTimeButton",
-                 L"Grid#FocusGrid > * > Button#StartButton",
-                 L"Windows.UI.Xaml.Controls.Primitives.ToggleButton#DoNotDisturbButton",
-                 L"Grid#NotificationCenterGrid > * > Button#DismissButton",
-                 L"Grid#NotificationCenterGrid > * > Button#SettingsButton",
-                 L"ActionCenter.ClearAllButton > Button#ClearAll",
-                 L"ActionCenter.SeeMoreLessView > Button#SeeMoreLessButton",
-                 L"ActionCenter.VerbView > Grid > Button#VerbButton",
-             }) {
-            styleButton(target);
+    std::unordered_map<std::wstring, std::wstring> colors;
+    for (const auto& entry : palette) {
+        string_setting_unique_ptr setting(Wh_GetStringSetting(entry.setting));
+        std::wstring_view value = setting ? setting.get() : L"";
+        if ((value.size() != 7 && value.size() != 9) || value.front() != L'#' ||
+            value.find_first_not_of(L"0123456789abcdefABCDEF", 1) != value.npos) {
+            value = entry.light;
         }
+        colors[entry.resource] = dark ? std::wstring_view(entry.dark) : value;
+        if (!std::wstring_view(entry.resource).starts_with(L"CalcButton")) continue;
+        auto addBrush = [&](ResourceVariableTheme theme, std::wstring_view color) {
+            std::wstring brush = L"<SolidColorBrush Color=\"";
+            brush.append(color);
+            brush += L"\"/>";
+            g_resourceVariables.push_back({entry.resource, std::move(brush),
+                                           theme, ResourceVariableType::Xaml});
+        };
+        addBrush(ResourceVariableTheme::Light, value);
+        addBrush(ResourceVariableTheme::Dark, entry.dark);
     }
+    // Resolve the colors before creating the template. Calculator creates
+    // History in a separate popup that may not inherit a merged dictionary.
+    const auto& edge = colors.at(L"AeroKeyEdge");
+    const auto& history = colors.at(L"AeroHistoryFill");
+    AddElementCustomizationRules(L"CalculatorApp.Controls.CalculatorButton",
+        {L"BorderBrush=" + edge});
+    AddElementCustomizationRules(
+        L"CalculatorApp.Controls.CalculatorButton > ContentPresenter#ContentPresenter",
+        {L"BackgroundTransition:=", L"BorderBrush=" + edge});
+    std::wstring equalTemplate = LR"KEY(Template:=<ControlTemplate TargetType="Button">
+<Grid>
+  <VisualStateManager.VisualStateGroups>
+    <VisualStateGroup x:Name="CommonStates">
+      <VisualState x:Name="Normal"/>
+      <VisualState x:Name="PointerOver">
+        <VisualState.Setters>
+          <Setter Target="Surface.Background" Value="$hover"/>
+        </VisualState.Setters>
+      </VisualState>
+      <VisualState x:Name="Pressed">
+        <VisualState.Setters>
+          <Setter Target="Surface.Background" Value="$pressed"/>
+        </VisualState.Setters>
+      </VisualState>
+      <VisualState x:Name="Disabled">
+        <VisualState.Setters><Setter Target="Surface.Opacity" Value="0.5"/></VisualState.Setters>
+      </VisualState>
+    </VisualStateGroup>
+  </VisualStateManager.VisualStateGroups>
+  <Border x:Name="Surface" Background="{TemplateBinding Background}"
+          BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+  </Border>
+</Grid>
+</ControlTemplate>)KEY";
+    equalTemplate.replace(equalTemplate.find(L"$hover"), 6, colors.at(L"AeroEqualsHover"));
+    equalTemplate.replace(equalTemplate.find(L"$pressed"), 8, colors.at(L"AeroEqualsPressed"));
+    AddElementCustomizationRules(L"CalculatorApp.Controls.CalculatorButton#EqualButton", {
+        L"Background=" + colors.at(L"AeroEqualsFill"), L"BorderBrush=" + edge, equalTemplate});
+    AddElementCustomizationRules(L"Border#BackgroundShade", {
+        L"Background:=<WindhawkBlur BlurAmount=\"24\" TintColor=\"" + history + L"\" NoiseOpacity=\"0\"/>"});
+    AddElementCustomizationRules(L"Border#DockHistoryHolder", {L"Background=" + history});
 }
 
 void ProcessAllStylesFromSettings() {
-    const auto& process = CurrentProcessFilename();
     if (IsTerminalProcess() && Wh_GetIntSetting(L"terminalGlass")) {
         constexpr auto terminalGlass =
             LR"(Background:=<WindhawkBlur BlurAmount="0" TintColor="#20303030" NoiseOpacity="0"/>)";
@@ -9829,192 +9851,6 @@ void ProcessAllStylesFromSettings() {
             L"TerminalApp.TitlebarControl > * > TerminalApp.TabRowControl",
             {L"Background=Transparent"});
     }
-    constexpr auto shellGlass =
-        LR"(Background:=<WindhawkBlur BlurAmount="18" TintColor="#20303030" NoiseOpacity="0"/>)";
-    if (IsStartMenuProcess() && Wh_GetIntSetting(L"startMenuBackdrop")) {
-        AddElementCustomizationRules(
-            L"Border#AcrylicOverlay",
-            {EnableShellHostBackdrop() ? shellGlass : LR"(Background:=<WindhawkBlur ReflectionOnly="true"/>)"});
-    }
-
-    // The expanded calendar, collapsed header and Focus footer paint their
-    // own fills above the shared CalendarCenterGrid backdrop.
-    if (IsShellFlyoutProcess() && Wh_GetIntSetting(L"notificationCenterReflection")) {
-        // Use the Quick Settings material directly, without a second layer
-        // of native acrylic or a reflection overlay on the calendar.
-        if (Wh_GetIntSetting(L"notificationHostBackdrop") &&
-            Wh_GetIntSetting(L"sampleBehindWindow")) {
-            AddElementCustomizationRules(L"Grid#CalendarCenterGrid", {shellGlass},
-                                         SettingsStyleScope::StandardThemes);
-        }
-        for (auto target : {
-                 L"Grid#CalendarCenterGrid > * > ScrollViewer#CalendarControlScrollViewer",
-                 L"Grid#CalendarCenterGrid > * > Border#CalendarHeaderMinimizedOverlay",
-                 L"Grid#CalendarCenterGrid > * > ActionCenter.FocusSessionControl",
-                 L"Grid#CalendarCenterGrid > * > Grid#FocusGrid",
-             }) {
-            AddElementCustomizationRules(target, {L"Background=Transparent"},
-                                         SettingsStyleScope::StandardThemes);
-        }
-    }
-
-    if (IsShellFlyoutProcess() && Wh_GetIntSetting(L"shellFlyoutGlass")) {
-        for (auto target : {L"Grid#ControlCenterRegion", L"Grid#MediaTransportControlsRegion"}) {
-            AddElementCustomizationRules(target, {shellGlass});
-        }
-        for (auto target : {
-                 L"Grid#ControlCenterRegion > * > Grid#L1Grid > Border",
-                 L"Grid#ControlCenterRegion > * > ContentPresenter#PageContent",
-                 L"Grid#ControlCenterRegion > * > ContentPresenter#PageContent > Grid > Border",
-                 L"Grid#ControlCenterRegion > * > Grid#FullScreenPageRoot",
-                 L"Grid#ControlCenterRegion > * > Grid#FullScreenPageRoot > ContentPresenter#PageHeader",
-                 L"Grid#ControlCenterRegion > * > ScrollViewer#ListContent",
-                 L"Grid#MediaTransportControlsRegion > * > Grid#MediaTransportControlsRoot",
-             }) {
-            AddElementCustomizationRules(target, {L"Background=Transparent"});
-        }
-    }
-
-    const bool settingsBackdrop = Wh_GetIntSetting(L"settingsBackdrop") &&
-        _wcsicmp(process.c_str(), L"SystemSettings.exe") == 0;
-
-    g_nativeBackdrop.enabled = settingsBackdrop && Wh_GetIntSetting(L"settingsDwmBackdrop");
-
-    if (settingsBackdrop) {
-        const int rowOpacity = std::clamp(Wh_GetIntSetting(L"settingsLightRowOpacity"), 0, 100);
-        g_settingsRowStylesEnabled = true;
-        if (rowOpacity < 100) {
-            // Standalone entities such as the Windows Update status header have no card.
-            // Tint only the entity in a list item template in both themes.
-            wchar_t rowBackground[32];
-            swprintf_s(rowBackground, L"Background=#%02XFFFFFF", (rowOpacity * 255u + 50) / 100);
-            for (auto target : {
-                     L"SystemSettings.View.EntityItem#EntityListItemControl",
-                     L"SystemSettings.View.ButtonEntityItem > Button#ContainerButton > ContentPresenter#ContentPresenter",
-                     L"SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter",
-                     L"SystemSettings.View.StableComboBox > Grid#LayoutRoot > Border#Background",
-                     L"ContentPresenter#InlineContentPresenter > * > ComboBox > Grid#LayoutRoot > Border#Background",
-                     L"SystemSettings.View.CardView > Grid > StackPanel#BackgroundStackPanel",
-                 }) {
-                AddElementCustomizationRules(target, {rowBackground}, SettingsStyleScope::Light);
-            }
-
-            // These controls can also use accent or transparent fills.
-            for (auto target : {
-                     L"SystemSettings.View.SettingsPageHost > * > Button > ContentPresenter#ContentPresenter",
-                     L"SystemSettings.View.CategoryPage > * > Button > ContentPresenter#ContentPresenter",
-                     L"SystemSettings.View.CategoryPage > * > HyperlinkButton > ContentPresenter#ContentPresenter",
-                     L"ContentPresenter#InlineContentPresenter > * > Button > ContentPresenter#ContentPresenter",
-                     L"ContentPresenter#InlineContentPresenter > * > Microsoft.UI.Xaml.Controls.DropDownButton",
-                     L"SystemSettings.View.CardView > * > Button > ContentPresenter#ContentPresenter",
-                     L"SystemSettings.View.DevicesHeroControl > * > Button > ContentPresenter#ContentPresenter",
-                     L"Button#DevicesHeroControlButton > ContentPresenter#ContentPresenter",
-                     L"SystemSettings.View.ReactNativeExperienceViewControl#SettingsHomepageCardExtensionHost > * > Border",
-                     L"SystemSettings.View.ReactNativeExperienceViewControl#SettingsHomepageCardExtensionHost > * > Button > ContentPresenter#ContentPresenter",
-                 }) {
-                AddElementCustomizationRules(target, {rowBackground}, SettingsStyleScope::LightPaleFill);
-            }
-
-            // Keep a frosted background behind popup text and their native selection states.
-            wchar_t popupBackground[256];
-            swprintf_s(popupBackground,
-                       LR"(Background:=<AcrylicBrush BackgroundSource="Backdrop" TintColor="#FFF3F3F3" TintOpacity="0.%02d" TintLuminosityOpacity="0.55" FallbackColor="#FFF3F3F3"/>)",
-                       12 + rowOpacity / 3);
-            for (auto target : {
-                     L"Border#PopupBorder",
-                     L"Border#SearchSuggestionsPopupBorder",
-                     L"MenuFlyoutPresenter",
-                 }) {
-                AddElementCustomizationRules(target, {popupBackground}, SettingsStyleScope::Light);
-            }
-
-            // The expander header already has a fill across its full width.
-            // Clear the nested card so the left side doesn't receive it twice.
-            AddElementCustomizationRules(
-                L"SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter > * > SystemSettings.View.EntityItem",
-                {L"Background=Transparent"}, SettingsStyleScope::Light);
-            AddElementCustomizationRules(
-                L"SystemSettings.View.SettingsExpander > Grid > ContentPresenter#RevealedContent",
-                {L"Background=Transparent"}, SettingsStyleScope::Light);
-
-            // Paint list cards on the full-width entity. The presenter's inset
-            // border would otherwise leave a separate strip along each edge.
-            for (auto target : {
-                     L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > Border",
-                     L"SystemSettings.View.CardView",
-                     L"SystemSettings.View.CardView > Grid",
-                     L"SystemSettings.View.RecommendedCard > * > ListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > Border",
-                 }) {
-                AddElementCustomizationRules(target, {L"Background=Transparent"}, SettingsStyleScope::Light);
-            }
-        }
-
-        // Dark-mode surfaces can look pale over bright wallpaper when
-        // the window tint is weak. Back the full card without covering artwork.
-        for (auto target : {
-                 L"SystemSettings.View.EntityItem#EntityListItemControl",
-                 L"SystemSettings.View.ButtonEntityItem > Button#ContainerButton > ContentPresenter#ContentPresenter",
-                 L"SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter",
-             }) {
-            AddElementCustomizationRules(target, {L"Background=#48121820"}, SettingsStyleScope::Dark);
-        }
-        for (auto target : {
-                 L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > Border",
-                 L"SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter > * > SystemSettings.View.EntityItem",
-             }) {
-            AddElementCustomizationRules(target, {L"Background=Transparent"}, SettingsStyleScope::Dark);
-        }
-
-        for (auto target : {L"TextBox > Grid@CommonStates > Border#BorderElement",
-                            L"PasswordBox > Grid@CommonStates > Border#BorderElement"}) {
-            AddElementCustomizationRules(target,
-                {L"Background:={ThemeResource AeroSettingsInputFill}",
-                 L"Background@PointerOver:={ThemeResource AeroSettingsInputHoverFill}",
-                 L"Background@Focused:={ThemeResource AeroSettingsInputFocusFill}"},
-                SettingsStyleScope::StandardThemes);
-        }
-        AddElementCustomizationRules(L"TextBox#CommandSearchTextBox > Grid@CommonStates > Border#BorderElement",
-            {L"BorderBrush:={ThemeResource AeroSettingsSearchOutline}",
-             L"BorderBrush@Focused:={ThemeResource AeroSettingsSearchFocusOutline}"},
-            SettingsStyleScope::StandardThemes);
-        AddElementCustomizationRules(L"TextBox#CommandSearchTextBox",
-            {L"SelectionHighlightColor:={ThemeResource AeroSettingsSearchSelection}"},
-            SettingsStyleScope::StandardThemes);
-        AddElementCustomizationRules(L"StackPanel#SettingsCommandSearchBoxBackground",
-            {L"Background=Transparent"}, SettingsStyleScope::StandardThemes);
-
-        AddElementCustomizationRules(
-            L"SystemSettings.View.RootPage > Grid#RootPageGrid",
-            {g_nativeBackdrop.enabled
-                 ? L"Background=Transparent"
-                 : LR"(Background:=<WindhawkBlur BlurAmount="18" TintColor="#20303030"/>)"});
-
-        // Clear the template layers that would hide the chosen backdrop.
-        for (auto target : {
-                 L"Microsoft.UI.Xaml.Controls.NavigationView#PermanentNavigationView",
-                 L"Microsoft.UI.Xaml.Controls.NavigationView#PermanentNavigationView > Grid#RootGrid",
-                 L"Microsoft.UI.Xaml.Controls.NavigationView#PermanentNavigationView > Grid#RootGrid > Grid",
-                 L"SplitView#RootSplitView",
-                 L"SplitView#RootSplitView > Grid > Grid#PaneRoot",
-                 L"SplitView#RootSplitView > Grid > Border#PaneBorder",
-                 L"SplitView#RootSplitView > Grid > Grid#ContentRoot",
-                 L"SplitView#RootSplitView > Grid > Grid#ContentRoot > Border",
-                 L"Grid#ContentRoot > Border > Grid#ContentGrid",
-                 L"Grid#ContentRoot > Border > Grid#ContentGrid > ContentControl#HeaderContent",
-                 L"Frame#PermanentNavRootFrame",
-                 L"Grid#TitleBar",
-                 L"Border#TitleBarBackground",
-             }) {
-            AddElementCustomizationRules(target, {L"Background=Transparent"});
-        }
-    }
-
-    const bool shellButtons = IsShellFlyoutProcess() && ShellFlyoutGlassEnabled() &&
-                              Wh_GetIntSetting(L"shellGlassButtons");
-    if (shellButtons) {
-        AddShellButtonStyles();
-    }
-
     StyleConstants styleConstants = LoadStyleConstants({});
 
     for (int i = 0;; i++) {
@@ -10031,32 +9867,8 @@ void ProcessAllStylesFromSettings() {
 
     g_resourceVariables = ProcessResourceVariablesFromSettings(
         styleConstants,
-        settingsBackdrop
-            ? std::vector<PCWSTR>{
-                  L"WindowCaptionBackground@Dark=#00000000",
-                  L"WindowCaptionBackground@Light=#00000000",
-                  L"WindowCaptionBackgroundDisabled@Dark=#00000000",
-                  L"WindowCaptionBackgroundDisabled@Light=#00000000",
-                  L"SolidBackgroundFillColorBase@Dark=#00000000",
-                  L"SolidBackgroundFillColorBase@Light=#00000000",
-                  L"SolidBackgroundFillColorSecondary@Dark=#00000000",
-                  L"SolidBackgroundFillColorSecondary@Light=#00000000",
-                  L"ApplicationPageBackgroundThemeBrush@Dark=#00000000",
-                  L"ApplicationPageBackgroundThemeBrush@Light=#00000000",
-                  LR"(AeroSettingsInputFill@Light:=<SolidColorBrush Color="#62FFFFFF"/>)",
-                  LR"(AeroSettingsInputFill@Dark:=<SolidColorBrush Color="#80202020"/>)",
-                  LR"(AeroSettingsInputHoverFill@Light:=<SolidColorBrush Color="#78FFFFFF"/>)",
-                  LR"(AeroSettingsInputHoverFill@Dark:=<SolidColorBrush Color="#90252525"/>)",
-                  LR"(AeroSettingsInputFocusFill@Light:=<SolidColorBrush Color="#9AFFFFFF"/>)",
-                  LR"(AeroSettingsInputFocusFill@Dark:=<SolidColorBrush Color="#A0242424"/>)",
-                  LR"(AeroSettingsSearchOutline@Light:=<SolidColorBrush Color="#54000000"/>)",
-                  LR"(AeroSettingsSearchOutline@Dark:=<SolidColorBrush Color="#58FFFFFF"/>)",
-                  LR"(AeroSettingsSearchFocusOutline@Light:=<SolidColorBrush Color="#B0505050"/>)",
-                  LR"(AeroSettingsSearchFocusOutline@Dark:=<SolidColorBrush Color="#BCBDBDBD"/>)",
-                  LR"(AeroSettingsSearchSelection@Light:=<SolidColorBrush Color="#FF747474"/>)",
-                  LR"(AeroSettingsSearchSelection@Dark:=<SolidColorBrush Color="#FF777777"/>)",
-              }
-            : std::vector<PCWSTR>{});
+        std::vector<PCWSTR>{});
+    ConfigureCalculatorKeys();
 }
 
 void UninitializeResourceVariables() {
@@ -10091,11 +9903,188 @@ void UninitializeResourceVariables() {
     }
 }
 
+// The official Styler runs XAML diagnostics. This companion only supplies
+// the DWMBlurGlass brush that the Styler cannot construct.
+bool IsAppTransparencyEnabled();
+namespace AppGlass {
+using Timer = winrt::Windows::System::DispatcherQueueTimer;
+thread_local Timer timer{nullptr};
+thread_local Timer::Tick_revoker tick;
+thread_local wux::Window::VisibilityChanged_revoker visibility;
+bool Settings() { return !_wcsicmp(CurrentProcessFilename().c_str(),L"SystemSettings.exe"); }
+bool Handles() { return Settings() || IsStartMenuProcess() ||
+    !_wcsicmp(CurrentProcessFilename().c_str(),L"SearchHost.exe"); }
+struct Backdrop {
+    winrt::weak_ref<wux::FrameworkElement> owner;
+    wux::DependencyProperty property;
+    wf::IInspectable original;
+    wux::Media::Brush applied;
+};
+thread_local std::vector<Backdrop> backdrops;
+
+void Release() noexcept {
+    for (auto& entry : std::exchange(backdrops,{})) try {
+        auto e=entry.owner.get();
+        if (!e || e.GetValue(entry.property)!=entry.applied) continue;
+        if (entry.original==wux::DependencyProperty::UnsetValue()) e.ClearValue(entry.property);
+        else e.SetValue(entry.property,entry.original);
+    } catch (...) {}
+    StartTints::enabled=false;
+    while (!StartTints::items.empty()) StartTints::Restore(StartTints::items.begin()->first);
+    RestoreSettingsCaptionColors();
+    ClearNativeBackdropRequest();
+    g_nativeBackdrop={};
+    RestoreShellBackdrops();
+}
+
+void Attach(wux::FrameworkElement const& element, wux::DependencyProperty const& prop,
+            float radius, bool reflectionOnly, PCWSTR metric) {
+    for (auto& item : backdrops) {
+        if (item.owner.get()!=element) continue;
+        if (element.GetValue(prop)!=item.applied) element.SetValue(prop,item.applied);
+        return;
+    }
+    wux::Media::Brush brush{nullptr};
+    if ((Settings() && g_nativeBackdrop.enabled) || radius<0)
+        brush=wux::Media::SolidColorBrush(winrt::Windows::UI::Color{0,0,0,0});
+    else
+        brush=winrt::make<XamlBlurBrush>(element,radius,winrt::Windows::UI::Color{32,48,48,48},
+            std::nullopt,winrt::hstring{},std::nullopt,std::nullopt,std::nullopt,
+            std::nullopt,std::nullopt,winrt::hstring{},reflectionOnly);
+    auto original=ReadLocalValueWithWorkaround(element,prop);
+    element.SetValue(prop,brush);
+    backdrops.push_back({winrt::make_weak(element),prop,original,brush});
+    Wh_SetIntValue(metric,GetCurrentProcessId());
+    Wh_SetIntValue(L"AppGlassError",0);
+}
+
+// Synchronize only the two brushes supplied by the Start Menu Styler preset.
+void SyncFlyouts() noexcept try {
+    auto app=wux::Application::Current();
+    if (!app) return;
+    auto config=string_setting_unique_ptr(Wh_GetStringSetting(L"dwmBlurGlassConfig"));
+    if (!config || !*config.get()) return;
+    std::filesystem::path path(config.get());
+    std::error_code error;
+    auto stamp=std::filesystem::last_write_time(path,error);
+    if (error) return;
+    static thread_local std::filesystem::file_time_type last{};
+    static thread_local std::filesystem::path lastPath;
+    static thread_local DwmBlurGlassAppearance colors[2]{};
+    if (stamp!=last || path!=lastPath) {
+        for (int dark : {0,1}) colors[dark]=ReadDwmBlurGlassAppearance(path,dark!=0,true,{},18);
+        last=stamp;
+        lastPath=path;
+    }
+    for (auto dict : app.Resources().MergedDictionaries()) {
+        auto themes=dict.ThemeDictionaries();
+        for (int dark : {0,1}) {
+            auto key=winrt::box_value(dark ? L"Dark" : L"Light");
+            if (!colors[dark].hasTint || !themes.HasKey(key)) continue;
+            auto values=themes.Lookup(key).try_as<wux::ResourceDictionary>();
+            auto name=winrt::box_value(L"AeroStartMenuTint");
+            if (!values || !values.HasKey(name)) continue;
+            auto previous=values.Lookup(name).try_as<winrt::Windows::UI::Color>();
+            if (previous && *previous!=colors[dark].tint)
+                values.Insert(name,winrt::box_value(colors[dark].tint));
+        }
+    }
+} catch (...) { Wh_Log(L"Start menu resources are not ready"); }
+
+void Refresh() noexcept try {
+    auto window=wux::Window::Current();
+    if (!window || !window.Content()) return;
+    if (!visibility) visibility=window.VisibilityChanged(winrt::auto_revoke,[](auto&&,auto&&){ Refresh(); });
+    if (!IsAppTransparencyEnabled() ||
+        winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
+        if (!backdrops.empty()) Release();
+        g_removeAcrylicNoise=false;
+        return;
+    }
+    UpdateAcrylicNoiseSetting();
+    std::erase_if(backdrops,[](auto& b){return !b.owner.get();});
+    const bool start=IsStartMenuProcess();
+    bool host=false;
+    if (!Settings()) {
+        if (!window.Visible() && !backdrops.empty()) return;
+        host=EnableShellHostBackdrop();
+        if (start) { InstallAcrylicNoiseHook(); SyncFlyouts(); }
+        StartTints::enabled=true;
+        std::erase_if(StartTints::items,[](auto const& item){return !item.second.element.get();});
+    }
+    using Tree=wux::Media::VisualTreeHelper;
+    std::vector<wux::DependencyObject> nodes{window.Content()};
+    for (size_t i=0;i<nodes.size();++i) {
+        auto node=nodes[i];
+        if (auto e=node.try_as<wux::FrameworkElement>()) {
+            auto name=e.Name();
+            if (Settings() && name==L"RootPageGrid" && e.try_as<wux::Controls::Grid>()) {
+                g_nativeBackdrop.enabled=Wh_GetIntSetting(L"settingsDwmBackdrop");
+                RequestNativeBackdrop();
+                if (backdrops.empty()) {
+                    ApplySettingsCaptionColors();
+                    InstallAcrylicNoiseHook(e);
+                }
+                Attach(e,wux::Controls::Panel::BackgroundProperty(),0,false,L"SettingsGlassRootPid");
+                break;
+            }
+            if (!Settings()) {
+                auto border=e.try_as<wux::Controls::Border>();
+                if (border && (name==L"AcrylicBorder" || name==L"AcrylicOverlay" ||
+                               name==L"AppBorder" || name==L"AccentAppBorder")) {
+                    auto parent=Tree::GetParent(e).try_as<wux::Controls::Grid>();
+                    auto key=parent ? parent.Name() : winrt::hstring{};
+                    auto prop=wux::Controls::Border::BackgroundProperty();
+                    if (start && host && name==L"AcrylicBorder" &&
+                        (key==L"MainMenu" || key==L"RootContent" || key==L"CompanionRoot"))
+                        Attach(e,prop,18,false,L"StartGlassRootPid");
+                    if (start && name==L"AcrylicOverlay")
+                        Attach(e,prop,host?-1.0f:18.0f,!host,host?L"StartGlassOverlayPid":L"StartGlassFallbackPid");
+                    if (!start && host && key==L"BorderGrid" &&
+                        (name==L"AppBorder" || name==L"AccentAppBorder"))
+                        Attach(e,prop,18,false,L"SearchGlassRootPid");
+                }
+                // The original brushes can change with theme and selection.
+                // Preserve their color and halve only the transient fills.
+                if (e.try_as<wux::Controls::Primitives::ListViewItemPresenter>() ||
+                    e.try_as<wux::Controls::Primitives::GridViewItemPresenter>()) {
+                    auto id=static_cast<ElementId>(reinterpret_cast<uintptr_t>(winrt::get_unknown(e)));
+                    StartTints::Track(id,e);
+                }
+            }
+        }
+        int count=Tree::GetChildrenCount(node);
+        for (int j=0;j<count && nodes.size()<(Settings()?256u:2400u);++j) nodes.push_back(Tree::GetChild(node,j));
+    }
+    if (timer && timer.Interval()!=std::chrono::milliseconds(800))
+        timer.Interval(std::chrono::milliseconds(800));
+} catch (...) { Wh_SetIntValue(L"AppGlassError",winrt::to_hresult()); }
+
+void Start() noexcept try {
+    if (!Wh_GetIntSetting(Settings()?L"settingsBackdrop":L"startMenuBackdrop")) return;
+    auto queue=winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+    if (!queue) return;
+    timer=queue.CreateTimer();
+    timer.Interval(std::chrono::milliseconds(150));
+    tick=timer.Tick(winrt::auto_revoke,[](auto&&,auto&&){ Refresh(); });
+    timer.Start();
+    Refresh();
+} catch (...) { Wh_SetIntValue(L"AppGlassInitError",winrt::to_hresult()); }
+void Stop() noexcept {
+    visibility.revoke();
+    tick.revoke();
+    if (timer) { try {timer.Stop();} catch (...) {} timer=nullptr; }
+    Release();
+    g_noiseStream=nullptr;
+    g_targetThreadId=0;
+}
+} // namespace AppGlass
+
+
 void UninitializeSettingsAndTap() {
-    RemoveNotificationCenterReflections();
-    g_settingsRowThemeChanged.revoke();
-    g_settingsRowTheme.reset();
-    g_settingsRowStylesEnabled = false;
+    if (AppGlass::Handles()) { AppGlass::Stop(); return; }
+    RestoreCalculatorOutline();
+    RestoreShellBackdrops();
     RestoreSettingsCaptionColors();
     ClearNativeBackdropRequest();
     g_nativeBackdrop = {};
@@ -10222,12 +10211,13 @@ void StopWatchingAppTransparency() {
 }
 
 void InitializeSettingsAndTap() {
+    if (IsShellFlyoutProcess()) return;
     DWORD kNoThreadId = 0;
     if (!g_targetThreadId.compare_exchange_strong(kNoThreadId,
                                                   GetCurrentThreadId())) {
         return;
     }
-
+    if (AppGlass::Handles()) { AppGlass::Start(); return; }
     const auto& process = CurrentProcessFilename();
     if (_wcsicmp(process.c_str(), L"CalculatorApp.exe") == 0 ||
         _wcsicmp(process.c_str(), L"SystemSettings.exe") == 0 || IsTerminalProcess()) {
@@ -10243,6 +10233,7 @@ void InitializeSettingsAndTap() {
     ProcessAllStylesFromSettings();
     InstallAcrylicNoiseHook();
     RequestNativeBackdrop();
+    UpdateCalculatorFrame(GetCoreWnd());
 
     PatchImplicitStyleDiagnosticsCheck();
 
@@ -10304,6 +10295,587 @@ bool RunFromWindowThread(HWND hWnd,
     return true;
 }
 
+struct JumpListWidth {
+    winrt::weak_ref<wux::FrameworkElement> list;
+    winrt::event_token token{};
+    double original = 0;
+    double applied = 0;
+};
+thread_local std::vector<JumpListWidth> g_jumpWidths;
+
+// JumpView can arrange an entire group of pinned rows in a one-pixel column.
+// Use the measured viewport, preserving the shell's margins and normal widths.
+void CheckJumpListWidth(wux::FrameworkElement const& list) noexcept {
+    try {
+        for (auto& state : g_jumpWidths) {
+            if (state.list.get() != list) continue;
+            const double width = list.ActualWidth();
+            if (!state.applied && (width <= 0 || width > 2)) return;
+            auto parent = wux::Media::VisualTreeHelper::GetParent(list).try_as<wux::FrameworkElement>();
+            if (!parent) return;
+            const auto margin = list.Margin();
+            const double available = parent.ActualWidth() - margin.Left - margin.Right;
+            if (available <= 2 || available <= state.original) return;
+            if (list.MinWidth() != available) {
+                state.applied = available;
+                list.MinWidth(available);
+            }
+            static thread_local int lastWidth = 0;
+            if (width > 2 && lastWidth != static_cast<int>(width)) {
+                lastWidth = static_cast<int>(width);
+                Wh_SetIntValue(L"JumpListWidth", lastWidth);
+            }
+            return;
+        }
+    } catch (...) {
+        Wh_Log(L"Jump list closed during layout");
+    }
+}
+
+void WatchJumpListWidth(wux::FrameworkElement const& list) {
+    if (list.Name() != L"JumpList" || !Wh_GetIntSetting(L"fixPinnedFolders")) return;
+    std::erase_if(g_jumpWidths, [](auto& state) { return !state.list.get(); });
+    for (auto& state : g_jumpWidths) if (state.list.get() == list) return;
+    Wh_SetIntValue(L"JumpWidthWatchPid", GetCurrentProcessId());
+    auto weak = winrt::make_weak(list);
+    g_jumpWidths.push_back({weak, {}, list.MinWidth()});
+    g_jumpWidths.back().token = list.SizeChanged([weak](auto&&, auto&&) {
+        if (auto target = weak.get()) CheckJumpListWidth(target);
+    });
+    CheckJumpListWidth(list);
+}
+
+// Notification Center Styler owns diagnostics, selectors and brush assignment.
+// Only update the preset's named resources on their owning dispatcher.
+namespace ShellCompanion {
+using Timer = winrt::Windows::System::DispatcherQueueTimer;
+thread_local Timer timer{nullptr};
+thread_local Timer::Tick_revoker tick;
+thread_local wux::Window::VisibilityChanged_revoker visibility;
+thread_local std::filesystem::file_time_type stamp{};
+thread_local DwmBlurGlassAppearance colors[2]{};
+struct Original {
+    winrt::weak_ref<wux::ResourceDictionary> dictionary;
+    bool jump;
+    wf::IInspectable value;
+};
+thread_local std::vector<Original> originals;
+
+void Sync() {
+    auto app = wux::Application::Current();
+    if (!app) return;
+    auto setting = string_setting_unique_ptr(Wh_GetStringSetting(L"dwmBlurGlassConfig"));
+    if (!*setting.get()) { stamp={}; return; }
+    std::filesystem::path path(setting.get());
+    std::error_code error;
+    auto modified = std::filesystem::last_write_time(path, error);
+    if (error) { stamp={}; return; }
+    if (modified != stamp) {
+        for (int i : {0,1})
+            colors[i] = ReadDwmBlurGlassAppearance(path, i != 0, true, {}, 18);
+        stamp = modified;
+    }
+    if (!Wh_GetIntSetting(L"shellDwmTint")) return;
+    std::erase_if(originals, [](auto& entry){ return !entry.dictionary.get(); });
+    for (auto dict : app.Resources().MergedDictionaries()) {
+        auto themes = dict.ThemeDictionaries();
+        for (int dark : {0,1}) {
+            auto key = winrt::box_value(dark ? L"Dark" : L"Light");
+            if (!colors[dark].hasTint || !themes.HasKey(key)) continue;
+            auto values = themes.Lookup(key).try_as<wux::ResourceDictionary>();
+            if (!values) continue;
+            for (bool jump : {false,true}) {
+                auto name = winrt::box_value(jump ? L"AeroNCJump" : L"AeroNCPanel");
+                if (!values.HasKey(name)) continue;
+                auto current = values.Lookup(name);
+                auto previous = current.try_as<winrt::Windows::UI::Color>();
+                if (!previous) continue;
+                if (std::none_of(originals.begin(), originals.end(), [&](auto& entry) {
+                    return entry.dictionary.get()==values && entry.jump==jump;
+                })) {
+                    originals.push_back({winrt::make_weak(values), jump, current});
+                    Wh_SetIntValue(jump ? L"JumpTintHost" : L"PanelTintHost", GetCurrentProcessId());
+                }
+                auto color = colors[dark].tint;
+                if (*previous != color) values.Insert(name,winrt::box_value(color));
+            }
+        }
+    }
+}
+
+namespace PanelTexture {
+using Grid = wux::Controls::Grid;
+using Layer = wux::Controls::Border;
+using Tree = wux::Media::VisualTreeHelper;
+thread_local wux::Media::Imaging::BitmapImage image{nullptr};
+thread_local std::filesystem::path file;
+struct Overlay {
+    winrt::weak_ref<Grid> owner;
+    winrt::weak_ref<Layer> layer;
+};
+thread_local std::vector<Overlay> overlays;
+thread_local wux::Media::LoadedImageSurface panelSurface{nullptr};
+
+thread_local std::vector<winrt::weak_ref<wux::Media::ImageBrush>> quickBrushes;
+thread_local wux::Media::CompositionTarget::Rendering_revoker rendering;
+thread_local ULONGLONG until{};
+void Clear() noexcept {
+    rendering.revoke();
+    for (auto& weak : std::exchange(quickBrushes,{})) try {
+        if (auto brush=weak.get(); brush && brush.ImageSource()==image) brush.ImageSource(nullptr);
+    } catch (...) {}
+    for (auto& entry : std::exchange(overlays, {})) try {
+        auto grid = entry.owner.get();
+        auto layer = entry.layer.get();
+        uint32_t index;
+        if (grid && layer && grid.Children().IndexOf(layer, index))
+            grid.Children().RemoveAt(index);
+    } catch (...) {}
+    image = nullptr;
+    panelSurface = nullptr;
+    file.clear();
+}
+
+bool Load() {
+    const auto& appearance=colors[0];
+    if (!image) {
+        auto stream = OpenReflectionStream(appearance.reflectionFile);
+        if (!stream) return false;
+        wux::Media::Imaging::BitmapImage bitmap;
+        bitmap.SetSource(stream);
+        image = bitmap;
+        file = appearance.reflectionFile;
+    }
+    return true;
+}
+
+// Quick Settings uses a XAML island without Window.Current(). Let the
+// Styler attach the image brush and update its source on this dispatcher.
+void Quick(HWND hwnd) {
+    auto app=wux::Application::Current();
+    if (!app || !Load()) return;
+    RECT rect{};
+    if (!GetClientRect(hwnd,&rect) || !rect.right || !rect.bottom) return;
+    POINT point{};
+    if (!ClientToScreen(hwnd,&point)) return;
+    auto key=winrt::box_value(L"AeroNCReflection");
+    for (auto dict : app.Resources().MergedDictionaries()) {
+        auto themes=dict.ThemeDictionaries();
+        for (auto mode : {L"Light",L"Dark"}) {
+            auto theme=winrt::box_value(mode);
+            if (!themes.HasKey(theme)) continue;
+            auto values=themes.Lookup(theme).try_as<wux::ResourceDictionary>();
+            if (!values || !values.HasKey(key)) continue;
+            auto brush=values.Lookup(key).try_as<wux::Media::ImageBrush>();
+            if (!brush) continue;
+            if (brush.ImageSource()!=image) {
+                brush.ImageSource(image);
+                brush.Transform(wux::Media::CompositeTransform());
+                quickBrushes.push_back(winrt::make_weak(brush));
+                Wh_SetIntValue(L"QuickTextureResource",GetCurrentProcessId());
+            }
+            double scale=GetDpiForWindow(hwnd)/96.0;
+            if (scale<=0) continue;
+            auto transform=brush.Transform().as<wux::Media::CompositeTransform>();
+            transform.ScaleX(double(GetSystemMetrics(SM_CXVIRTUALSCREEN))/rect.right);
+            transform.ScaleY(double(GetSystemMetrics(SM_CYVIRTUALSCREEN))/rect.bottom);
+            transform.TranslateX((GetSystemMetrics(SM_XVIRTUALSCREEN)-point.x)/scale);
+            transform.TranslateY((GetSystemMetrics(SM_YVIRTUALSCREEN)-point.y)/scale);
+            brush.Opacity(colors[0].reflectionOpacity);
+        }
+    }
+}
+
+void Paint(Grid const& grid, HWND hwnd) {
+    const auto& appearance = colors[0];
+    auto root = grid.XamlRoot();
+    double width = grid.ActualWidth(), height = grid.ActualHeight();
+    if (!root || width < 1 || height < 1) return;
+    POINT origin{};
+    if (!ClientToScreen(hwnd, &origin)) return;
+    auto offset = grid.TransformToVisual(nullptr).TransformPoint({0,0});
+    double scale = root.RasterizationScale();
+    if (scale <= 0) return;
+    if (!panelSurface) {
+        panelSurface=LoadDwmBlurGlassReflection(appearance.reflectionFile);
+        file=appearance.reflectionFile;
+    }
+    if (!panelSurface) return;
+    Layer layer{nullptr};
+    for (auto& entry : overlays)
+        if (entry.owner.get() == grid) layer = entry.layer.get();
+    // Shell panels can outlive the mod DLL. Do not depend on a previous
+    // instance's weak references to find and remove its decoration.
+    auto children=grid.Children();
+    constexpr auto marker=L"AeroGlassPanelReflection";
+    for (uint32_t i=children.Size(); i>0; --i) {
+        auto prior=children.GetAt(i-1).try_as<Layer>();
+        if (prior && prior!=layer && prior.Name()==marker && !prior.IsHitTestVisible()) {
+            children.RemoveAt(i-1);
+        }
+    }
+    uint32_t attachedIndex{};
+    if (layer && !children.IndexOf(layer,attachedIndex)) layer=nullptr;
+    if (!layer) {
+        layer = Layer();
+        layer.Name(marker);
+        layer.IsHitTestVisible(false);
+        layer.CornerRadius(grid.CornerRadius());
+        Grid::SetRowSpan(layer, std::max(1u, grid.RowDefinitions().Size()));
+        Grid::SetColumnSpan(layer, std::max(1u, grid.ColumnDefinitions().Size()));
+        auto compositor=wuxh::ElementCompositionPreview::GetElementVisual(grid).Compositor();
+        auto brush=compositor.CreateSurfaceBrush(panelSurface);
+        brush.Stretch(wuc::CompositionStretch::None);
+        brush.HorizontalAlignmentRatio(0);
+        brush.VerticalAlignmentRatio(0);
+        auto sprite=compositor.CreateSpriteVisual();
+        sprite.Brush(brush);
+        auto geometry=compositor.CreateRoundedRectangleGeometry();
+        float radius=static_cast<float>(grid.CornerRadius().TopLeft);
+        geometry.CornerRadius({radius,radius});
+        sprite.Clip(compositor.CreateGeometricClip(geometry));
+        wuxh::ElementCompositionPreview::SetElementChildVisual(layer,sprite);
+        overlays.push_back({winrt::make_weak(grid),winrt::make_weak(layer)});
+        children.InsertAt(0,layer);
+        int count=0;
+        for (auto child : children) {
+            auto b=child.try_as<Layer>();
+            if (b && b.Name()==marker) ++count;
+        }
+        Wh_SetIntValue((std::wstring(L"ReflectionCount_")+grid.Name().c_str()).c_str(),count);
+        Wh_SetIntValue((std::wstring(L"Reflection_")+grid.Name().c_str()).c_str(),GetCurrentProcessId());
+    }
+    // A Grid arranges children inside its padding. Extend just the decorative
+    // layer to the panel edge, keeping the shell content in its original slot.
+    if (grid.Name()==L"NotificationCenterGrid") {
+        auto padding=grid.Padding();
+        auto border=grid.BorderThickness();
+        wux::Thickness edge{-padding.Left-border.Left, -padding.Top-border.Top,
+                            -padding.Right-border.Right, -padding.Bottom-border.Bottom};
+        if (layer.Margin()!=edge) layer.Margin(edge);
+        if (layer.ActualWidth()>0 && layer.ActualHeight()>0) {
+            auto position=layer.TransformToVisual(grid).TransformPoint({0,0});
+            static thread_local int last=-1000;
+            auto left=static_cast<int>(std::round(position.X*scale));
+            if (left!=last) {
+                Wh_SetIntValue(L"NotificationTextureLeftPx",left);
+                Wh_SetIntValue(L"NotificationTexturePaddingPx",static_cast<int>(std::round(-edge.Left*scale)));
+                last=left;
+            }
+            width=layer.ActualWidth();
+            height=layer.ActualHeight();
+            offset.X+=position.X;
+            offset.Y+=position.Y;
+        }
+    }
+    // Match Calculator's desktop-space sampling without stretching an
+    // ImageBrush inside the panel's XAML background bounds.
+    auto size=panelSurface.DecodedSize();
+    if (size.Width<=0 || size.Height<=0) return;
+    auto sprite=wuxh::ElementCompositionPreview::GetElementChildVisual(layer).as<wuc::SpriteVisual>();
+    auto bounds=winrt::Windows::Foundation::Numerics::float2{float(width),float(height)};
+    sprite.Size(bounds);
+    sprite.Clip().as<wuc::CompositionGeometricClip>().Geometry()
+        .as<wuc::CompositionRoundedRectangleGeometry>().Size(bounds);
+    sprite.Opacity(appearance.reflectionOpacity);
+    auto brush=sprite.Brush().as<wuc::CompositionSurfaceBrush>();
+    brush.TransformMatrix({
+        float(GetSystemMetrics(SM_CXVIRTUALSCREEN)/(scale*size.Width)),0,
+        0,float(GetSystemMetrics(SM_CYVIRTUALSCREEN)/(scale*size.Height)),
+        float((GetSystemMetrics(SM_XVIRTUALSCREEN)-origin.x)/scale-offset.X),
+        float((GetSystemMetrics(SM_YVIRTUALSCREEN)-origin.y)/scale-offset.Y)});
+    static thread_local bool recorded=false;
+    if (!recorded && grid.Name()==L"NotificationCenterGrid") {
+        Wh_SetIntValue(L"NotificationSurfaceWidth",static_cast<int>(width*scale));
+        recorded=true;
+    }
+}
+void Refresh() noexcept try {
+    if (!Wh_GetIntSetting(L"shellAeroReflection") || colors[0].reflectionOpacity<=0 ||
+        !stamp.time_since_epoch().count()) {
+        if (image || panelSurface) Clear();
+        return;
+    }
+    bool quick = !_wcsicmp(CurrentProcessFilename().c_str(), L"ShellHost.exe");
+    HWND hwnd = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), [](HWND h, LPARAM param)->BOOL {
+        wchar_t name[80];
+        if (GetClassNameW(h,name,80) &&
+            (!_wcsicmp(name,L"ControlCenterWindow") || !_wcsicmp(name,L"Windows.UI.Core.CoreWindow"))) {
+            *reinterpret_cast<HWND*>(param)=h;
+            return FALSE;
+        }
+        return TRUE;
+    },reinterpret_cast<LPARAM>(&hwnd));
+    if (!hwnd) return;
+    if (winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast() ||
+        !winrt::Windows::UI::ViewManagement::UISettings().AdvancedEffectsEnabled()) {
+        Clear();
+        return;
+    }
+    if ((image || panelSurface) && file!=colors[0].reflectionFile) Clear();
+    if (quick) { Quick(hwnd); return; }
+    if (!IsWindowVisible(hwnd) && !overlays.empty()) return;
+    std::erase_if(overlays,[](auto& x){return !x.owner.get() || !x.layer.get();});
+    std::vector<wux::DependencyObject> nodes;
+    auto window = wux::Window::Current();
+    if (window && window.Content()) nodes.push_back(window.Content());
+    if (window) for (auto popup : Tree::GetOpenPopups(window))
+        if (auto child=popup.Child()) nodes.push_back(child);
+    for (size_t i=0;i<nodes.size();++i) {
+        auto node=nodes[i];
+        if (auto grid=node.try_as<Grid>()) {
+            auto name=grid.Name();
+            if (name==L"JumpListGrid") return;
+            if (name==L"NotificationCenterGrid" || name==L"CalendarCenterGrid") {
+                Paint(grid,hwnd);
+                continue;
+            }
+        }
+        if (node.try_as<wux::Controls::ListViewBase>()) continue;
+        int count=Tree::GetChildrenCount(node);
+        for (int j=0;j<count && nodes.size()<384;++j) nodes.push_back(Tree::GetChild(node,j));
+    }
+} catch (...) { Wh_SetIntValue(L"PanelTextureError",winrt::to_hresult()); }
+void Opening() noexcept try {
+    if (!Wh_GetIntSetting(L"shellAeroReflection")) return;
+    auto window=wux::Window::Current();
+    rendering.revoke();
+    if (!window || !window.Visible()) return;
+    until=GetTickCount64()+300;
+    rendering=wux::Media::CompositionTarget::Rendering(winrt::auto_revoke,[](auto&&,auto&&) {
+        if (GetTickCount64()>=until) rendering.revoke();
+        Refresh();
+    });
+} catch (...) {}
+} // namespace PanelTexture
+
+// Keep the glass and content together during dismissal. Never change the
+// shell window's visibility or the user's system animation preferences.
+void FindList() noexcept;
+namespace JumpClose {
+thread_local Timer watch{nullptr};
+thread_local Timer::Tick_revoker watchTick;
+void EndWatch() noexcept {
+    if (watch) try { watch.Stop(); } catch (...) {}
+    watchTick.revoke();
+    watch=nullptr;
+}
+using Core = winrt::Windows::UI::Core::CoreWindow;
+thread_local Core::Activated_revoker activation;
+thread_local winrt::weak_ref<wux::FrameworkElement> owner;
+thread_local wuc::Visual hidden{nullptr};
+thread_local Timer timeout{nullptr};
+thread_local Timer::Tick_revoker onTimeout;
+
+void Restore() noexcept {
+    if (auto visual=std::exchange(hidden,nullptr)) try {
+        visual.IsVisible(true);
+    } catch (...) {}
+    if (timeout) try { timeout.Stop(); } catch (...) {}
+}
+void Reset() noexcept {
+    EndWatch();
+    activation.revoke();
+    Restore();
+    onTimeout.revoke();
+    timeout=nullptr;
+    owner={};
+}
+
+void Dismiss(bool deactivated) noexcept try {
+    if (hidden) return;
+    auto grid=owner.get();
+    if (!grid || grid.Name()!=L"JumpListGrid") return;
+    auto visual=wuxh::ElementCompositionPreview::GetElementVisual(grid);
+    if (!visual || !visual.IsVisible()) return;
+    if (!timeout) {
+        auto queue=winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+        if (!queue) return;
+        timeout=queue.CreateTimer();
+        timeout.IsRepeating(false);
+        timeout.Interval(std::chrono::milliseconds(700));
+        onTimeout=timeout.Tick(winrt::auto_revoke,[](auto&&,auto&&){ Restore(); });
+    }
+    // A transient focus change can leave the list open.
+    timeout.Start();
+    hidden=visual;
+    visual.IsVisible(false);
+    Wh_SetIntValue(deactivated ? L"JumpDismissFocus" : L"JumpDismissHide",GetCurrentProcessId());
+} catch (...) { Restore(); }
+
+void Track(wux::FrameworkElement const& list) {
+    if (!Wh_GetIntSetting(L"jumpInstantClose")) return;
+    using Tree=wux::Media::VisualTreeHelper;
+    auto node=Tree::GetParent(list);
+    for (int i=0; node && i<24; ++i,node=Tree::GetParent(node)) {
+        auto grid=node.try_as<wux::Controls::Grid>();
+        if (!grid || grid.Name()!=L"JumpListGrid") continue;
+        if (owner.get()==grid && activation) return;
+        activation.revoke();
+        Restore();
+        owner=winrt::make_weak(grid.as<wux::FrameworkElement>());
+        auto core=Core::GetForCurrentThread();
+        if (!core) return;
+        activation=core.Activated(winrt::auto_revoke,[](auto&&,auto&& args){
+            if (args.WindowActivationState()==winrt::Windows::UI::Core::CoreWindowActivationState::Deactivated)
+                Dismiss(true);
+            else Restore();
+        });
+        Wh_SetIntValue(L"JumpDismissTracked",GetCurrentProcessId());
+        return;
+    }
+}
+// Only arm pointer dismissal when the list opened over a taskbar. Ignore
+// motion perpendicular to the bar so entering the menu cannot dismiss it.
+void Opening() noexcept try {
+    Reset();
+    POINT origin{};
+    RECT bounds{};
+    bool enabled=Wh_GetIntSetting(L"jumpInstantClose") && GetCursorPos(&origin);
+    HWND bar=enabled ? GetAncestor(WindowFromPoint(origin),GA_ROOT) : nullptr;
+    wchar_t cls[64]{};
+    bool onBar=bar && GetClassNameW(bar,cls,ARRAYSIZE(cls)) &&
+        (!_wcsicmp(cls,L"Shell_TrayWnd") || !_wcsicmp(cls,L"Shell_SecondaryTrayWnd")) &&
+        GetWindowRect(bar,&bounds) && PtInRect(&bounds,origin);
+    FindList();
+    if (!enabled || !onBar) return;
+    auto window=wux::Window::Current();
+    auto queue=winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+    if (!queue || !window || !window.Visible()) return;
+    const bool horizontal=(bounds.right-bounds.left)>=(bounds.bottom-bounds.top);
+    const int threshold=MulDiv(36,std::max(96u,GetDpiForWindow(bar)),96);
+    Wh_SetIntValue(L"JumpPointerArmed",GetCurrentProcessId());
+    watch=queue.CreateTimer();
+    watch.Interval(std::chrono::milliseconds(20));
+    watchTick=watch.Tick(winrt::auto_revoke,[origin,bounds,horizontal,threshold,
+        started=GetTickCount64(),since=ULONGLONG{0}](auto&& sender,auto&&) mutable noexcept {
+        try {
+            auto window=wux::Window::Current();
+            if (!window || !window.Visible()) { sender.Stop(); return; }
+            auto now=GetTickCount64();
+            if (!owner.get()) {
+                if (now-started>400) { sender.Stop(); return; }
+                FindList();
+                return;
+            }
+            POINT point{};
+            if (!GetCursorPos(&point) || !PtInRect(&bounds,point) ||
+                std::abs(horizontal ? point.x-origin.x : point.y-origin.y)<threshold) {
+                since=0;
+                return;
+            }
+            if (!since) { since=now; return; }
+            if (now-since<40) return;
+            sender.Stop();
+            Dismiss(true);
+            if (hidden) Wh_SetIntValue(L"JumpPointerDismissMs",static_cast<int>(now-started));
+        } catch (...) { try { sender.Stop(); } catch (...) {} }
+    });
+    watch.Start();
+} catch (...) { EndWatch(); }
+void Closing() noexcept {
+    EndWatch();
+    Dismiss(false);
+}
+} // namespace JumpClose
+
+void FindList() noexcept try {
+    auto window = wux::Window::Current();
+    if (!window || !window.Visible() || !window.Content()) return;
+    using Tree = wux::Media::VisualTreeHelper;
+    for (auto& state : g_jumpWidths) {
+        if (auto list = state.list.get(); list && list.IsLoaded()) {
+            JumpClose::Track(list);
+            CheckJumpListWidth(list);
+            return;
+        }
+    }
+    std::vector<wux::DependencyObject> nodes{window.Content()};
+    for (size_t index=0; index<nodes.size(); ++index) {
+        auto node=nodes[index];
+        if (auto element=node.try_as<wux::FrameworkElement>()) {
+            if (element.Name()==L"JumpList") {
+                JumpClose::Track(element);
+                WatchJumpListWidth(element);
+                return;
+            }
+            if (element.Name()==L"NotificationCenterGrid" || element.Name()==L"CalendarCenterGrid") continue;
+        }
+        int count=Tree::GetChildrenCount(node);
+        for (int i=0; i<count && nodes.size()<512; ++i)
+            nodes.push_back(Tree::GetChild(node,i));
+    }
+} catch (...) { Wh_Log(L"Jump view unavailable"); }
+
+void Stop() noexcept {
+    visibility.revoke();
+    JumpClose::Reset();
+    PanelTexture::Clear();
+    tick.revoke();
+    if (timer) { try { timer.Stop(); } catch (...) {} timer=nullptr; }
+    for (auto& entry : std::exchange(originals,{})) try {
+        if (auto values=entry.dictionary.get()) {
+            auto key=winrt::box_value(entry.jump ? L"AeroNCJump" : L"AeroNCPanel");
+            if (values.HasKey(key)) values.Insert(key,entry.value);
+        }
+    } catch (...) {}
+    stamp={};
+    for (auto& state : std::exchange(g_jumpWidths,{})) try {
+        if (auto list=state.list.get()) {
+            list.SizeChanged(state.token);
+            if (state.applied && list.MinWidth()==state.applied) list.MinWidth(state.original);
+        }
+    } catch (...) {}
+}
+
+void Start() noexcept try {
+    if (timer) return;
+    auto queue=winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+    if (!queue) return;
+    bool width = (Wh_GetIntSetting(L"fixPinnedFolders") || Wh_GetIntSetting(L"jumpInstantClose")) &&
+        !_wcsicmp(CurrentProcessFilename().c_str(), L"ShellExperienceHost.exe");
+    if (!width && !Wh_GetIntSetting(L"shellDwmTint") && !Wh_GetIntSetting(L"shellAeroReflection")) return;
+    timer=queue.CreateTimer();
+    timer.Interval(std::chrono::milliseconds(750));
+    tick=timer.Tick(winrt::auto_revoke,[width](auto&&,auto&&) {
+        if (width) FindList();
+        try { Sync(); PanelTexture::Refresh(); } catch (...) { Wh_Log(L"Styler resources unavailable"); }
+    });
+    timer.Start();
+    Sync();
+    if (width || !_wcsicmp(CurrentProcessFilename().c_str(), L"ShellExperienceHost.exe")) {
+        auto window=wux::Window::Current();
+        if (!window) return;
+        visibility=window.VisibilityChanged(winrt::auto_revoke,[width](auto&&,auto&&){
+            if (width) {
+                auto current=wux::Window::Current();
+                if (current && current.Visible()) {
+                    JumpClose::Opening();
+                } else JumpClose::Closing();
+            }
+            PanelTexture::Opening();
+        });
+        if (width && window.Visible()) JumpClose::Opening();
+    }
+    PanelTexture::Refresh();
+} catch (...) { Wh_Log(L"Shell companion waiting for XAML"); }
+
+bool Matches(PCWSTR name) {
+    return !_wcsicmp(name,L"Windows.UI.Core.CoreWindow") || !_wcsicmp(name,L"ControlCenterWindow");
+}
+void Visit(RunFromWindowThreadProc_t proc) {
+    EnumWindows([](HWND hwnd, LPARAM data)->BOOL {
+        DWORD pid=0;
+        GetWindowThreadProcessId(hwnd,&pid);
+        wchar_t name[128];
+        if (pid==GetCurrentProcessId() && GetClassNameW(hwnd,name,128) && Matches(name))
+            RunFromWindowThread(hwnd,reinterpret_cast<RunFromWindowThreadProc_t>(data),nullptr);
+        return TRUE;
+    },reinterpret_cast<LPARAM>(proc));
+}
+} // namespace ShellCompanion
+
 bool RunFromWindowThreadViaPostMessage(HWND hWnd,
                                        RunFromWindowThreadProc_t proc,
                                        PVOID procParam) {
@@ -10363,10 +10935,9 @@ bool RunFromWindowThreadViaPostMessage(HWND hWnd,
 
 void OnWindowCreated(HWND hWnd, LPCWSTR lpClassName, PCSTR funcName) {
     BOOL bTextualClassName = ((ULONG_PTR)lpClassName & ~(ULONG_PTR)0xffff) != 0;
-    if (bTextualClassName && IsShellFlyoutProcess() &&
-        _wcsicmp(lpClassName, L"ControlCenterWindow") == 0) {
-        RunFromWindowThreadViaPostMessage(
-            hWnd, [](PVOID) { InitializeSettingsAndTap(); }, nullptr);
+    if (IsShellFlyoutProcess()) {
+        if (bTextualClassName && ShellCompanion::Matches(lpClassName))
+            RunFromWindowThreadViaPostMessage(hWnd, [](PVOID){ ShellCompanion::Start(); }, nullptr);
         return;
     }
     if (bTextualClassName &&
@@ -10550,14 +11121,13 @@ HWND GetCoreWnd() {
 
             auto isCurrentProcessWnd = [](HWND hWnd) {
                 DWORD dwProcessId = 0;
-                return GetWindowThreadProcessId(hWnd, &dwProcessId) &&
-                       dwProcessId == GetCurrentProcessId();
+                const DWORD thread = GetWindowThreadProcessId(hWnd, &dwProcessId);
+                return thread && dwProcessId == GetCurrentProcessId();
             };
 
             // The CoreWindow is top-level until the frame window adopts it,
             // and while the app is minimized.
             if (_wcsicmp(szClassName, L"Windows.UI.Core.CoreWindow") == 0 ||
-                (IsShellFlyoutProcess() && _wcsicmp(szClassName, L"ControlCenterWindow") == 0) ||
                 (IsTerminalProcess() && _wcsicmp(szClassName, kTerminalHostWindowClass) == 0)) {
                 if (isCurrentProcessWnd(hWnd)) {
                     *param.hWnd = hWnd;
@@ -10592,10 +11162,6 @@ HWND GetCoreWnd() {
 BOOL Wh_ModInit() {
     Wh_Log(L">");
 
-    if (IsShellFlyoutProcess() && !ShellFlyoutGlassEnabled()) {
-        return FALSE;
-    }
-
     UpdateAcrylicNoiseSetting();
 
     if (IsTerminalProcess()) {
@@ -10624,6 +11190,7 @@ BOOL Wh_ModInit() {
         }
     }
 
+    if (IsShellFlyoutProcess() || AppGlass::Handles()) return TRUE;
     HMODULE kernelBaseModule = GetModuleHandle(L"kernelbase.dll");
     void* pKernelBaseRegOpenKeyExW =
         (void*)GetProcAddress(kernelBaseModule, "RegOpenKeyExW");
@@ -10640,6 +11207,7 @@ BOOL Wh_ModInit() {
 }
 
 void Wh_ModAfterInit() {
+    if (IsShellFlyoutProcess()) { ShellCompanion::Visit([](PVOID){ ShellCompanion::Start(); }); return; }
     Wh_Log(L">");
 
     HWND hCoreWnd = GetCoreWnd();
@@ -10651,6 +11219,7 @@ void Wh_ModAfterInit() {
 }
 
 void Wh_ModUninit() {
+    if (IsShellFlyoutProcess()) { ShellCompanion::Visit([](PVOID){ ShellCompanion::Stop(); }); return; }
     Wh_Log(L">");
 
     StopImageDownloads();
@@ -10662,6 +11231,7 @@ void Wh_ModUninit() {
     if (auto watcher = ExchangeVisualTreeWatcher(nullptr)) {
         watcher->UnadviseVisualTreeChange();
     }
+
 
     HWND hCoreWnd = GetCoreWnd();
     if (hCoreWnd) {
@@ -10675,6 +11245,7 @@ void Wh_ModUninit() {
 }
 
 void Wh_ModSettingsChanged() {
+    if (IsShellFlyoutProcess()) { ShellCompanion::Visit([](PVOID){ ShellCompanion::Stop(); ShellCompanion::Start(); }); return; }
     Wh_Log(L">");
 
     UpdateAcrylicNoiseSetting();
@@ -10682,6 +11253,7 @@ void Wh_ModSettingsChanged() {
     if (auto watcher = ExchangeVisualTreeWatcher(nullptr)) {
         watcher->UnadviseVisualTreeChange();
     }
+
 
     HWND hCoreWnd = GetCoreWnd();
     if (hCoreWnd) {
