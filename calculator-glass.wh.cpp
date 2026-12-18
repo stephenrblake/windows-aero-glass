@@ -2,7 +2,7 @@
 // @id              calculator-glass
 // @name            Windows Aero Glass
 // @description     Aero glass for Calculator, Settings, Terminal, Start, Quick Settings and Notification Center
-// @version         0.9.19
+// @version         0.9.20
 // @author          Stephen Blake
 // @github          https://github.com/stephenrblake
 // @homepage        https://github.com/stephenrblake/windows-aero-glass
@@ -10273,6 +10273,35 @@ struct Backdrop {
     wux::DependencyProperty property;
     wf::IInspectable original;
     wux::Media::Brush applied;
+    wux::Controls::Border layer{nullptr};
+    winrt::weak_ref<wux::Media::Brush> muted;
+    double opacity = 1;
+
+    void RestoreBrush() noexcept {
+        try {
+            if (auto brush = muted.get(); brush && brush.Opacity() == 0)
+                brush.Opacity(opacity);
+        } catch (...) {}
+        muted = {};
+    }
+
+    void SyncLayer(wux::Controls::Border const& border) {
+        // Styler owns Background. Leave it in place so late loads, theme
+        // changes and unloads never capture a brush from this DLL.
+        if (border.Child() != layer) {
+            RestoreBrush();
+            return;
+        }
+        if (layer.CornerRadius() != border.CornerRadius())
+            layer.CornerRadius(border.CornerRadius());
+        auto brush = border.Background();
+        if (brush == muted.get()) return;
+        RestoreBrush();
+        if (!brush) return;
+        opacity = brush.Opacity();
+        muted = winrt::make_weak(brush);
+        brush.Opacity(0);
+    }
 };
 thread_local std::vector<Backdrop> backdrops;
 
@@ -10306,6 +10335,13 @@ void Release() noexcept {
     RestoreSettingsFallback();
     for (auto& entry : std::exchange(backdrops,{})) try {
         auto e=entry.owner.get();
+        if (entry.layer) {
+            entry.RestoreBrush();
+            entry.layer.Background(nullptr);
+            if (auto border=e.try_as<wux::Controls::Border>(); border && border.Child()==entry.layer)
+                border.Child(nullptr);
+            continue;
+        }
         if (!e || e.GetValue(entry.property)!=entry.applied) continue;
         if (entry.original==wux::DependencyProperty::UnsetValue()) e.ClearValue(entry.property);
         else e.SetValue(entry.property,entry.original);
@@ -10322,7 +10358,8 @@ void Attach(wux::FrameworkElement const& element, wux::DependencyProperty const&
             float radius, bool reflectionOnly, PCWSTR metric) {
     for (auto& item : backdrops) {
         if (item.owner.get()!=element) continue;
-        if (element.GetValue(prop)!=item.applied) element.SetValue(prop,item.applied);
+        if (item.layer) item.SyncLayer(element.as<wux::Controls::Border>());
+        else if (element.GetValue(prop)!=item.applied) element.SetValue(prop,item.applied);
         return;
     }
     wux::Media::Brush brush{nullptr};
@@ -10332,9 +10369,27 @@ void Attach(wux::FrameworkElement const& element, wux::DependencyProperty const&
         brush=winrt::make<XamlBlurBrush>(element,radius,winrt::Windows::UI::Color{32,48,48,48},
             std::nullopt,winrt::hstring{},std::nullopt,std::nullopt,std::nullopt,
             std::nullopt,std::nullopt,winrt::hstring{},reflectionOnly);
-    auto original=ReadLocalValueWithWorkaround(element,prop);
-    element.SetValue(prop,brush);
-    backdrops.push_back({winrt::make_weak(element),prop,original,brush});
+    if (!Settings() && radius >= 0 && !reflectionOnly) {
+        auto border=element.as<wux::Controls::Border>();
+        // These are decoration-only borders. Never displace shell content.
+        if (border.Child()) {
+            Wh_SetIntValue(IsStartMenuProcess()?L"StartLayerBusyPid":L"SearchLayerBusyPid",GetCurrentProcessId());
+            return;
+        }
+        wux::Controls::Border layer;
+        layer.IsHitTestVisible(false);
+        layer.CornerRadius(border.CornerRadius());
+        layer.Background(brush);
+        backdrops.push_back({winrt::make_weak(element),prop,nullptr,brush,layer});
+        try { border.Child(layer); }
+        catch (...) { backdrops.pop_back(); throw; }
+        backdrops.back().SyncLayer(border);
+        Wh_SetIntValue(IsStartMenuProcess()?L"StartLayerPid":L"SearchLayerPid",GetCurrentProcessId());
+    } else {
+        auto original=ReadLocalValueWithWorkaround(element,prop);
+        element.SetValue(prop,brush);
+        backdrops.push_back({winrt::make_weak(element),prop,original,brush});
+    }
     Wh_SetIntValue(metric,GetCurrentProcessId());
     Wh_SetIntValue(L"AppGlassError",0);
 }
@@ -10383,7 +10438,11 @@ void Refresh() noexcept try {
         return;
     }
     UpdateAcrylicNoiseSetting();
-    std::erase_if(backdrops,[](auto& b){return !b.owner.get();});
+    std::erase_if(backdrops,[](auto& b){
+        if (b.owner.get()) return false;
+        b.RestoreBrush();
+        return true;
+    });
     const bool start=IsStartMenuProcess();
     bool host=false;
     if (!Settings()) {

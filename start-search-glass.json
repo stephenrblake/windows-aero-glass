@@ -34,5 +34,9 @@
   "controlStyles[8].target": "MenuFlyoutPresenter, MenuFlyoutPresenter > Border > ScrollViewer, FlyoutPresenter, FlyoutPresenter > Border > ScrollViewer",
   "controlStyles[8].styles[0]": "Background=Transparent",
   "controlStyles[9].target": "FlyoutPresenter > Border, AccountControl.View.AccountControlFlyout > Grid",
-  "controlStyles[9].styles[0]": "CornerRadius=8"
+  "controlStyles[9].styles[0]": "CornerRadius=8",
+  "controlStyles[10].target": "Border#AcrylicBorder, Grid#BorderGrid > Border#AppBorder, Grid#BorderGrid > Border#AccentAppBorder",
+  "controlStyles[10].styles[0]": "Background:=<WindhawkBlur BlurAmount=\"25\" TintColor=\"{ThemeResource AeroStartMenuTint}\" NoiseOpacity=\"0\" FallbackColor=\"{ThemeResource SystemChromeMediumLowColor}\"/>",
+  "controlStyles[11].target": "Border#AcrylicOverlay",
+  "controlStyles[11].styles[0]": "Background=Transparent"
 }

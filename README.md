@@ -1,6 +1,6 @@
 # Windows Aero Glass
 
-**Version 0.9.19** · Windows 11 x64 · [Windhawk](https://windhawk.net/)
+**Version 0.9.20** · Windows 11 x64 · [Windhawk](https://windhawk.net/)
 
 Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Settings and the Windows shell. It also adds glass to the Windows Terminal tab row. Optional Windhawk Styler presets cover Settings, Start, Search, notification panels and Task View.
 
@@ -10,6 +10,12 @@ Windows Aero Glass adds desktop blur and Aero reflections to Calculator, Setting
 </p>
 
 These light-mode screenshots show 0.7.38 with [DWMBlurGlass](https://github.com/Maplespe/DWMBlurGlass). The project started with Calculator, so the source file and Windhawk ID still use `calculator-glass`.
+
+## Standalone Start and Search glass in 0.9.20
+
+Install [Windows 11 Start Menu Styler](https://windhawk.net/mods/windows-11-start-menu-styler), save a copy of its settings and import [start-search-glass.json](start-search-glass.json) in **Advanced**. Enable **Transparency effects** in Windows. Both panels use WindhawkBlur with noise disabled. Neither requires Windows Aero Glass or DWMBlurGlass.
+
+For Aero tint and reflections, update Windows Aero Glass to 0.9.20 or later **before** importing this preset. Keep **Start menu backdrop** and **Sample behind the window** enabled. The Aero backdrop temporarily overrides the preset on the same surfaces. Turn **Start menu backdrop** off to return both panels to the standalone appearance. Reopen each panel after changing modes.
 
 ## Standalone Settings glass in 0.9.19
 
@@ -50,7 +56,7 @@ Open the corresponding mod’s **Advanced** tab in Windhawk, back up its current
 | [Windows 11 Start Menu Styler](https://windhawk.net/mods/windows-11-start-menu-styler) | [start-search-glass.json](start-search-glass.json) | Start, account and Power flyouts, context menus, category folders, Search and the results preview |
 | [Windows 11 Notification Center Styler](https://windhawk.net/mods/windows-11-notification-center-styler) | [notification-center-glass.json](notification-center-glass.json) | Notifications, Calendar, Focus, Quick Settings, media controls and taskbar jump lists |
 
-The presets were tested with Settings Styler 1.2.1, Start Menu Styler 1.8 and Notification Center Styler 1.8. The Stylers own the XAML diagnostics connection in their respective processes. Windows Aero Glass supplies backdrops, updates dynamic brushes and reads DWMBlurGlass colors. Keep **Start menu backdrop** enabled for Start and Search. For Settings, turn **Windows Settings backdrop** off to use the preset’s native acrylic.
+The presets were tested with Settings Styler 1.2.1, Start Menu Styler 1.8 and Notification Center Styler 1.8. The Stylers own the XAML diagnostics connection in their respective processes. Windows Aero Glass supplies backdrops, updates dynamic brushes and reads DWMBlurGlass colors. **Start menu backdrop** and **Windows Settings backdrop** independently control Aero integration for the two standalone presets.
 
 **Upgrading from 0.8.8 or earlier?** Save your settings and update Windows Aero Glass before enabling Settings Styler and Start Menu Styler. If you roll back to 0.8.8, disable those two Stylers first and restore the settings saved for that version.
 
