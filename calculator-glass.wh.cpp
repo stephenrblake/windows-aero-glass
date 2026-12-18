@@ -2,7 +2,7 @@
 // @id              calculator-glass
 // @name            Windows Aero Glass
 // @description     Aero glass for Calculator, Settings, Terminal, Start, Quick Settings and Notification Center
-// @version         0.9.18
+// @version         0.9.19
 // @author          Stephen Blake
 // @github          https://github.com/stephenrblake
 // @homepage        https://github.com/stephenrblake/windows-aero-glass
@@ -10276,7 +10276,34 @@ struct Backdrop {
 };
 thread_local std::vector<Backdrop> backdrops;
 
+// Settings Styler owns the page brush and reapplies Background if replaced.
+// Only mute our preset's acrylic while our inner grid has its own backdrop.
+thread_local winrt::weak_ref<wux::Media::AcrylicBrush> settingsFallback;
+thread_local double savedFallbackOpacity = 1;
+
+void RestoreSettingsFallback() noexcept {
+    try {
+        auto brush = settingsFallback.get();
+        if (brush && brush.Opacity() == 0) brush.Opacity(savedFallbackOpacity);
+    } catch (...) {}
+    settingsFallback = {};
+}
+
+void SyncSettingsFallback(wux::FrameworkElement const& grid) {
+    auto page = wux::Media::VisualTreeHelper::GetParent(grid).try_as<wux::Controls::Page>();
+    auto brush = page ? page.Background().try_as<wux::Media::AcrylicBrush>() : nullptr;
+    if (brush == settingsFallback.get()) return;
+    RestoreSettingsFallback();
+    if (!brush || wux::Automation::AutomationProperties::GetAutomationId(brush) != L"AeroSettingsFallback")
+        return;
+    savedFallbackOpacity = brush.Opacity();
+    settingsFallback = winrt::make_weak(brush);
+    brush.Opacity(0);
+    Wh_SetIntValue(L"SettingsFallbackMutedPid", GetCurrentProcessId());
+}
+
 void Release() noexcept {
+    RestoreSettingsFallback();
     for (auto& entry : std::exchange(backdrops,{})) try {
         auto e=entry.owner.get();
         if (!e || e.GetValue(entry.property)!=entry.applied) continue;
@@ -10380,6 +10407,7 @@ void Refresh() noexcept try {
                     InstallAcrylicNoiseHook(e);
                 }
                 Attach(e,wux::Controls::Panel::BackgroundProperty(),0,false,L"SettingsGlassRootPid");
+                SyncSettingsFallback(e);
                 break;
             }
             if (!Settings()) {
